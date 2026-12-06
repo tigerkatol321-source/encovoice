@@ -46,12 +46,18 @@ self.addEventListener("message", async (event) => {
     const transcriber = await getTranscriber();
     self.postMessage({ type: "status", id, message: "Transcribing on this computer…" });
 
-    const result = await transcriber(audio, {
-      language: language === "fil-PH" ? "tagalog" : "english",
+    const transcriptionOptions = {
       task: "transcribe",
       chunk_length_s: 20,
-      stride_length_s: 4
-    });
+      stride_length_s: 4,
+      num_beams: 3,
+      repetition_penalty: 1.05
+    };
+    // Auto mode lets Whisper detect the dominant language in mixed English/Filipino speech.
+    if (language !== "auto") {
+      transcriptionOptions.language = language === "fil-PH" ? "tagalog" : "english";
+    }
+    const result = await transcriber(audio, transcriptionOptions);
 
     self.postMessage({ type: "result", id, text: (result?.text || "").trim() });
   } catch (error) {
