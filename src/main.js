@@ -64,10 +64,15 @@ function scheduleSave() {
   }, 250);
 }
 function createDocument() {
+  // Save the current document before creating and opening another one.
+  clearTimeout(saveTimer);
+  updateActiveDocument();
+  persistDocuments();
+
   const doc = { id: makeId(), title: "Untitled document", content: "", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   documents.unshift(doc);
-  activeDocumentId = doc.id;
   persistDocuments();
+  // Keep the previous active ID until openDocument has flushed it.
   openDocument(doc.id);
   showView("voice");
   documentTitleInput.focus();
