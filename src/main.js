@@ -327,11 +327,14 @@ function getWhisperWorker() {
   });
 
   whisperWorker.addEventListener("error", (event) => {
+    const failedWorker = whisperWorker;
+    whisperWorker = null;
+    failedWorker?.terminate();
     if (pendingWhisperRequest) {
       pendingWhisperRequest.reject(new Error(event.message || "The local Whisper worker could not start."));
       pendingWhisperRequest = null;
     }
-    statusText.textContent = "Local transcription engine error. Close and reopen EncoVoice, then try again.";
+    statusText.textContent = "Local transcription engine error. The worker was reset; you can try recording again.";
   });
 
   return whisperWorker;
@@ -366,7 +369,12 @@ function transcribeWithWhisper(audio, language) {
 
   return new Promise((resolve, reject) => {
     pendingWhisperRequest = { id, resolve, reject };
-    worker.postMessage({ type: "transcribe", id, audio, language }, [audio.buffer]);
+    try {
+      worker.postMessage({ type: "transcribe", id, audio, language }, [audio.buffer]);
+    } catch (error) {
+      pendingWhisperRequest = null;
+      reject(error);
+    }
   });
 }
 
