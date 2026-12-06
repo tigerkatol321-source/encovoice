@@ -42,6 +42,13 @@ const tools = {
     input: "Text to format",
     placeholder: "Paste the text you want to format…",
     action: "Format document"
+  },
+  grammar: {
+    title: "Grammar corrector",
+    subtitle: "Check English spelling, grammar, punctuation, and common writing issues.",
+    input: "Text to check",
+    placeholder: "Paste your English text here…",
+    action: "Check and correct grammar"
   }
 };
 
@@ -158,6 +165,7 @@ addControl("summary", '<label class="productivity-select-label">Summary length <
 addControl("lecture", '<label class="productivity-select-label">Note style <select id="lecture-style"><option value="outline">Study outline</option><option value="review">Review notes</option></select></label>');
 addControl("meeting", '<label class="productivity-select-label">Meeting type <select id="meeting-type"><option>General meeting</option><option>Class / group project</option><option>Business meeting</option></select></label>');
 addControl("formatting", '<label class="productivity-select-label">Format <select id="format-style"><option value="clean">Clean paragraphs</option><option value="bullets">Bullet points</option><option value="outline">Numbered outline</option><option value="title">Add title and sections</option></select></label>');
+addControl("grammar", '<label class="productivity-select-label">English variant <select id="grammar-language"><option value="en-US">US English</option><option value="en-GB">UK English</option></select></label>');
 
 async function translateText(text, direction) {
   if (!navigator.onLine) throw new Error("Translation needs an internet connection. Your other tools work offline.");
@@ -185,6 +193,42 @@ async function translateText(text, direction) {
   return translated.join(" ");
 }
 
+async function correctGrammar(text, language) {
+  if (!navigator.onLine) throw new Error("Grammar checking needs an internet connection.");
+  if (text.length > 10000) throw new Error("Please check up to 10,000 characters at a time.");
+  const body = new URLSearchParams({ text, language, level: "default" });
+  const response = await fetch("https://api.languagetool.org/v2/check", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body
+  });
+  if (response.status === 429) throw new Error("The free grammar service is busy. Please wait a moment and try again.");
+  if (!response.ok) throw new Error("The grammar service is temporarily unavailable.");
+  const data = await response.json();
+  let corrected = text;
+  const matches = Array.isArray(data.matches) ? [...data.matches] : [];
+  const usable = matches
+    .filter(match => Number.isInteger(match.offset) && Number.isInteger(match.length) && match.replacements?.length)
+    .sort((a, b) => b.offset - a.offset);
+  let previousStart = text.length + 1;
+  const changes = [];
+  for (const match of usable) {
+    const start = match.offset;
+    const end = start + match.length;
+    if (end > previousStart) continue;
+    const replacement = match.replacements[0].value;
+    corrected = corrected.slice(0, start) + replacement + corrected.slice(end);
+    previousStart = start;
+    changes.push({ message: match.message, replacement });
+  }
+  if (!changes.length) {
+    return matches.length
+      ? text + "\\n\\nNo automatic corrections were available for the suggestions. Review the highlighted issues in your original text."
+      : text + "\\n\\nNo grammar or spelling issues were found.";
+  }
+  return corrected + "\\n\\nCHECK SUMMARY\\n" + changes.length + " suggested correction(s) applied. Review the text before using it.";
+}
+
 async function runTool(key) {
   const input = $(key + "-input");
   const output = $(key + "-output");
@@ -197,7 +241,10 @@ async function runTool(key) {
   run.disabled = true;
   try {
     let result = "";
-    if (key === "translation") {
+    if (key === "grammar") {
+      result = await correctGrammar(text, $("grammar-language").value);
+      privacy.textContent = "English grammar checking uses LanguageTool's online service. Your text is sent to that service for checking. Filipino grammar checking is not currently supported.";
+    } else if (key === "translation") {
       result = await translateText(text, $("translation-direction").value);
       privacy.textContent = "Translation uses the free MyMemory online service. Text you submit is sent to that service; other tools process text locally.";
     } else if (key === "writing") {
