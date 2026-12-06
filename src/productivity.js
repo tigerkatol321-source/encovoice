@@ -243,14 +243,8 @@ for (const key of Object.keys(tools)) {
   $(key + "-save")?.addEventListener("click", () => {
     const value = $(key + "-output").value.trim();
     if (!value) { $(key + "-status").textContent = "Create a result before saving it."; return; }
-    const docs = (() => { try { return JSON.parse(localStorage.getItem("encovoice-documents-v1") || "[]"); } catch { return []; } })();
     const title = tools[key].title + " — " + new Date().toLocaleDateString();
-    docs.unshift({ id: crypto.randomUUID?.() || "doc-" + Date.now(), title, content: value, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-    try {
-      localStorage.setItem("encovoice-documents-v1", JSON.stringify(docs));
-      $(key + "-status").textContent = "Saved to Documents on this computer.";
-    } catch {
-      $(key + "-status").textContent = "Could not save: local storage may be full.";
-    }
+    window.dispatchEvent(new CustomEvent("encovoice-save-document", { detail: { title, content: value } }));
+    $(key + "-status").textContent = "Sent to Documents for local saving.";
   });
 }
