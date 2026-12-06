@@ -332,6 +332,24 @@ function getWhisperWorker() {
   return whisperWorker;
 }
 
+function normalizeSpeechAudio(samples) {
+  let mean = 0;
+  for (let i = 0; i < samples.length; i += 1) mean += samples[i];
+  mean /= Math.max(samples.length, 1);
+  let peak = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    samples[i] -= mean;
+    peak = Math.max(peak, Math.abs(samples[i]));
+  }
+  if (peak > 0.00001) {
+    const gain = Math.min(6, 0.92 / peak);
+    for (let i = 0; i < samples.length; i += 1) {
+      samples[i] = Math.max(-1, Math.min(1, samples[i] * gain));
+    }
+  }
+  return samples;
+}
+
 async function convertToMono16k(audioBuffer) {
   const targetRate = 16000;
   const outputLength = Math.max(1, Math.ceil(audioBuffer.duration * targetRate));
@@ -400,7 +418,7 @@ async function transcribeRecording(blob, language) {
     const decoded = await audioContext.decodeAudioData(await blob.arrayBuffer());
     if (!decoded.length || decoded.duration < 0.25) throw new Error("No usable speech audio was found in the recording.");
 
-    const audio = await convertToMono16k(decoded);
+    const audio = normalizeSpeechAudio(await convertToMono16k(decoded));
     await audioContext.close();
     audioContext = null;
 
