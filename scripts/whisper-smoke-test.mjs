@@ -10,9 +10,9 @@ env.useFSCache = true;
 env.cacheDir = path.resolve(process.cwd(), ".cache", "whisper-ci");
 env.useWasmCache = true;
 
-console.log("Loading Whisper Tiny (q8) for a real inference smoke test…");
+console.log("Loading Whisper Tiny (q8) for a real CPU inference smoke test…");
 const transcriber = await pipeline("automatic-speech-recognition", modelId, {
-  device: "wasm",
+  device: "cpu",
   dtype: "q8",
   progress_callback: (event) => {
     if (event?.status === "progress_total" && Number.isFinite(event.progress)) {
