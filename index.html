@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#f5f7fb" />
-  <meta name="description" content="EncoVoice - Professional English and Filipino voice typing for education and business." />
+  <meta name="description" content="EncoVoice - Professional English and Filipino voice typing and document workspace." />
   <title>EncoVoice | Professional Workspace</title>
 </head>
 <body>
@@ -16,21 +16,24 @@
       </a>
       <div class="topbar-right">
         <span class="workspace-label">PERSONAL WORKSPACE</span>
-        <button id="themeButton" class="theme-button" type="button" aria-label="Switch to dark mode" title="Switch theme">
-          <span id="themeIcon" aria-hidden="true">☾</span>
-        </button>
+        <button id="themeButton" class="theme-button" type="button" aria-label="Switch to dark mode" title="Switch theme"><span id="themeIcon" aria-hidden="true">☾</span></button>
       </div>
     </header>
 
     <div class="app-layout">
       <aside class="sidebar" aria-label="Main navigation">
         <div class="sidebar-heading">WORKSPACE</div>
-        <div class="nav-item active"><span class="nav-icon">▤</span><span>Voice typing</span><span class="active-indicator"></span></div>
+        <button class="nav-item active" data-view="voice" type="button"><span class="nav-icon">▤</span><span>Voice typing</span></button>
+        <button class="nav-item" data-view="documents" type="button"><span class="nav-icon">▧</span><span>Documents</span></button>
         <div class="sidebar-divider"></div>
         <div class="sidebar-heading">PRODUCTIVITY</div>
-        <div class="nav-item future"><span class="nav-icon">▧</span><span>Documents</span><span class="soon-label">SOON</span></div>
-        <div class="nav-item future"><span class="nav-icon">文</span><span>Translation</span><span class="soon-label">SOON</span></div>
-        <div class="nav-item future"><span class="nav-icon">✧</span><span>Writing tools</span><span class="soon-label">SOON</span></div>
+        <button class="nav-item future" data-view="translation" type="button"><span class="nav-icon">文</span><span>Translation</span><span class="soon-label">SOON</span></button>
+        <button class="nav-item future" data-view="writing" type="button"><span class="nav-icon">✧</span><span>Writing assistant</span><span class="soon-label">SOON</span></button>
+        <button class="nav-item future" data-view="summary" type="button"><span class="nav-icon">≡</span><span>Summarizer</span><span class="soon-label">SOON</span></button>
+        <button class="nav-item future" data-view="lecture" type="button"><span class="nav-icon">▣</span><span>Lecture mode</span><span class="soon-label">SOON</span></button>
+        <button class="nav-item future" data-view="meeting" type="button"><span class="nav-icon">▦</span><span>Meeting mode</span><span class="soon-label">SOON</span></button>
+        <button class="nav-item future" data-view="formatting" type="button"><span class="nav-icon">¶</span><span>Formatting</span><span class="soon-label">SOON</span></button>
+        <button class="nav-item" data-view="backup" type="button"><span class="nav-icon">⇧</span><span>Backup &amp; restore</span></button>
         <div class="sidebar-bottom">
           <div class="sidebar-divider"></div>
           <div class="product-note"><span class="product-note-icon">E</span><div><strong>EncoVoice</strong><small>Education &amp; Business</small></div></div>
@@ -38,57 +41,54 @@
       </aside>
 
       <main class="main-content">
-        <div class="page-heading">
-          <div>
-            <p class="eyebrow">YOUR PROFESSIONAL WORKSPACE</p>
-            <h1>Voice typing</h1>
-            <p class="page-description">Turn your spoken ideas into clear, editable text.</p>
+        <section class="app-view" id="view-voice">
+          <div class="page-heading">
+            <div><p class="eyebrow">YOUR PROFESSIONAL WORKSPACE</p><h1>Voice typing</h1><p class="page-description">Turn your spoken ideas into clear, editable text.</p></div>
+            <div class="availability"><span class="availability-dot"></span> Workspace ready</div>
           </div>
-          <div class="availability"><span class="availability-dot"></span> Workspace ready</div>
-        </div>
-
-        <section class="editor-card" aria-labelledby="documentTitle">
-          <div class="document-toolbar">
-            <div class="document-heading">
-              <div class="document-icon">▤</div>
-              <div><p class="section-label">DOCUMENT EDITOR</p><h2 id="documentTitle">Untitled document</h2></div>
+          <section class="editor-card" aria-labelledby="documentTitle">
+            <div class="document-toolbar">
+              <div class="document-heading"><div class="document-icon">▤</div><div><p class="section-label">DOCUMENT EDITOR</p><input id="documentTitle" class="document-title-input" aria-label="Document title" value="Untitled document" /></div></div>
+              <label class="language-control"><span>Speech language</span><select id="languageSelect"><option value="en-PH">English (Philippines)</option><option value="fil-PH">Filipino</option></select></label>
             </div>
-            <label class="language-control"><span>Speech language</span>
-              <select id="languageSelect">
-                <option value="en-PH">English (Philippines)</option>
-                <option value="fil-PH">Filipino</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="record-panel">
-            <div class="record-orb"><span class="record-orb-mic">●</span></div>
-            <button id="recordButton" class="record-button" type="button">
-              <span class="record-button-dot" aria-hidden="true"></span>
-              <span id="recordButtonText">Start voice typing</span>
-            </button>
-            <p id="statusText" class="status-text" role="status">Your microphone is ready when you are.</p>
-          </div>
-
-          <div class="writing-area">
-            <div class="writing-area-label"><span>YOUR TRANSCRIPT</span><span class="edit-hint">You can type or edit your text below</span></div>
-            <label class="sr-only" for="transcript">Editable transcript</label>
-            <textarea id="transcript" spellcheck="true" placeholder="Start speaking, or type your document here..."></textarea>
-          </div>
-
-          <div class="editor-footer">
-            <span id="wordCount">0 words</span>
-            <div class="editor-actions">
-              <button id="copyButton" class="secondary-button" type="button">Copy text</button>
-              <button id="clearButton" class="secondary-button" type="button">Clear document</button>
+            <div class="record-panel">
+              <div class="record-orb"><span class="record-orb-mic">●</span></div>
+              <button id="recordButton" class="record-button" type="button"><span class="record-button-dot" aria-hidden="true"></span><span id="recordButtonText">Start voice typing</span></button>
+              <p id="statusText" class="status-text" role="status">Your microphone is ready when you are.</p>
             </div>
-          </div>
+            <div class="writing-area">
+              <div class="writing-area-label"><span>YOUR TRANSCRIPT</span><span class="edit-hint">You can type or edit your text below</span></div>
+              <label class="sr-only" for="transcript">Editable transcript</label>
+              <textarea id="transcript" spellcheck="true" placeholder="Start speaking, or type your document here..."></textarea>
+            </div>
+            <div class="editor-footer"><span id="wordCount">0 words</span><span id="saveStatus" class="save-status">Saved locally</span><div class="editor-actions"><button id="copyButton" class="secondary-button" type="button">Copy text</button><button id="clearButton" class="secondary-button" type="button">Clear document</button><button id="saveDocumentButton" class="primary-small-button" type="button">Save document</button></div></div>
+          </section>
+          <div class="bottom-notes"><div class="note-item"><span class="note-icon">⌂</span><span>Documents are stored on this computer</span></div><div class="note-item"><span class="note-icon">◎</span><span>Internet connection required for online speech recognition</span></div></div>
         </section>
 
-        <div class="bottom-notes">
-          <div class="note-item"><span class="note-icon">⌂</span><span>Transcript saved on this computer</span></div>
-          <div class="note-item"><span class="note-icon">◎</span><span>Internet connection required for online speech recognition</span></div>
-        </div>
+        <section class="app-view hidden" id="view-documents">
+          <div class="page-heading"><div><p class="eyebrow">YOUR FILES</p><h1>Documents</h1><p class="page-description">Create, organize, and continue your saved work.</p></div><button id="newDocumentButton" class="primary-button" type="button">＋ New document</button></div>
+          <section class="panel-card">
+            <div class="panel-toolbar"><div><h2>Your documents</h2><p class="muted-small">Saved privately on this computer.</p></div><input id="documentSearch" class="search-input" type="search" placeholder="Search documents..." aria-label="Search documents" /></div>
+            <div id="documentList" class="document-list"></div>
+            <p id="emptyDocuments" class="empty-state">No documents yet. Create a document to get started.</p>
+          </section>
+        </section>
+
+        <section class="app-view hidden" id="view-backup">
+          <div class="page-heading"><div><p class="eyebrow">YOUR DATA</p><h1>Backup &amp; restore</h1><p class="page-description">Keep a separate copy of your EncoVoice documents.</p></div></div>
+          <section class="panel-card backup-card">
+            <div class="backup-symbol">⇧</div><h2>Local backup</h2><p class="backup-description">Export your documents and settings into a backup file. Store that file somewhere safe, such as a USB drive or another folder. EncoVoice does not upload your documents.</p>
+            <div class="backup-actions"><button id="exportBackupButton" class="primary-button" type="button">Export backup</button><button id="importBackupButton" class="secondary-button" type="button">Restore from backup</button><input id="backupFileInput" type="file" accept=".json,application/json" hidden /></div>
+            <p id="backupStatus" class="status-text" role="status">Your documents remain on this computer unless you export a backup.</p>
+            <div class="privacy-note"><strong>Important:</strong> Restoring a backup replaces the current EncoVoice document collection. Export a backup of your current files first if you want to keep them.</div>
+          </section>
+        </section>
+
+        <section class="app-view hidden" id="view-coming-soon">
+          <div class="page-heading"><div><p class="eyebrow">EN COVOICE PRODUCTIVITY</p><h1 id="comingSoonTitle">Coming soon</h1><p class="page-description">This workspace is planned and will be added in a later development stage.</p></div></div>
+          <section class="panel-card coming-soon-card"><div class="coming-icon">✧</div><h2 id="comingSoonFeature">Feature in development</h2><p class="backup-description">We're building this carefully so it works reliably with your documents and supports your education and business workflows.</p><span class="planned-label">PLANNED FEATURE</span></section>
+        </section>
         <footer class="footer">EncoVoice <span>•</span> Professional tools for learning and work</footer>
       </main>
     </div>
