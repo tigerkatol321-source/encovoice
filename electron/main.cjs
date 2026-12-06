@@ -4,8 +4,12 @@ const path = require("node:path");
 let mainWindow = null;
 
 function isEncoVoiceWindow(webContents) {
-  return Boolean(mainWindow && !mainWindow.isDestroyed() &&
-    webContents && webContents === mainWindow.webContents);
+  return Boolean(
+    mainWindow &&
+    !mainWindow.isDestroyed() &&
+    webContents &&
+    webContents === mainWindow.webContents
+  );
 }
 
 function createWindow() {
@@ -36,15 +40,19 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  // Allow microphone media requests only from EncoVoice's own window.
-  // Windows privacy settings still control whether the operating system
-  // permits desktop apps to use the microphone.
-  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    callback(isEncoVoiceWindow(webContents) && permission === "media");
+  // Permit microphone access only to EncoVoice's own window.
+  // Windows privacy settings remain in control of the operating system.
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    const isAudioRequest = !details?.mediaTypes || details.mediaTypes.includes("audio");
+    callback(permission === "media" && isAudioRequest && isEncoVoiceWindow(webContents));
   });
 
-  session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
-    return isEncoVoiceWindow(webContents) && permission === "media";
+  session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
+    if (permission !== "media") return false;
+    const isAudioCheck = !details?.mediaType || details.mediaType === "audio";
+    const isOwnWindow = isEncoVoiceWindow(webContents);
+    const isLocalAppOrigin = requestingOrigin === "file://" && Boolean(mainWindow && !mainWindow.isDestroyed());
+    return isAudioCheck && (isOwnWindow || isLocalAppOrigin);
   });
 
   createWindow();
