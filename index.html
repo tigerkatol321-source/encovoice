@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="description" content="EncoVoice - English and Filipino voice typing for Windows." />
+  <title>EncoVoice</title>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <a class="brand" href="#"><span class="brand-mark">E</span><span>EncoVoice</span></a>
+      <span class="desktop-label">WINDOWS DESKTOP</span>
+    </header>
+    <main class="workspace">
+      <section class="intro">
+        <p class="eyebrow">YOUR VOICE, YOUR WORDS</p>
+        <h1>Speak naturally.<br /><span>Get it in text.</span></h1>
+        <p class="intro-copy">Turn your speech into editable text in English or Filipino.</p>
+      </section>
+      <section class="editor-card">
+        <div class="toolbar">
+          <div><p class="section-label">VOICE WORKSPACE</p><h2>My transcript</h2></div>
+          <label class="language-control"><span>Language</span>
+            <select id="languageSelect">
+              <option value="en-PH">English (Philippines)</option>
+              <option value="fil-PH">Filipino</option>
+            </select>
+          </label>
+        </div>
+        <div class="record-area">
+          <button id="recordButton" class="record-button" type="button">
+            <span aria-hidden="true">●</span><span id="recordButtonText">Start speaking</span>
+          </button>
+          <p id="statusText" class="status-text" role="status">Ready when you are</p>
+        </div>
+        <label class="sr-only" for="transcript">Editable transcript</label>
+        <textarea id="transcript" spellcheck="true" placeholder="Your words will appear here. You can also type or edit text manually..."></textarea>
+        <div class="editor-footer">
+          <span id="wordCount">0 words</span>
+          <div class="editor-actions">
+            <button id="copyButton" class="secondary-button" type="button">Copy text</button>
+            <button id="clearButton" class="secondary-button" type="button">Clear</button>
+          </div>
+        </div>
+      </section>
+      <p class="privacy-note">Your transcript is saved on this computer. Online speech recognition needs an internet connection. A dedicated speech provider will be configured in a later step.</p>
+    </main>
+    <footer class="footer">EncoVoice <span>•</span> Built for Windows</footer>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
