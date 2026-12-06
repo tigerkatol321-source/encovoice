@@ -229,7 +229,7 @@ function showView(view) {
   if (view === "dashboard") renderRecentDocuments();
 }
 function navigateTo(view) {
-  const availableViews = ["dashboard", "voice", "documents", "backup", "translation", "writing", "summary", "lecture", "meeting", "formatting"];
+  const availableViews = ["dashboard", "voice", "documents", "backup", "translation", "writing", "summary", "lecture", "meeting", "formatting", "grammar"];
   if (availableViews.includes(view)) showView(view);
 }
 function applyTheme(theme) {
@@ -276,7 +276,7 @@ async function requestMicrophone() {
   }
   try {
     return await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      audio: { channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 }, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       video: false
     });
   } catch (error) {
@@ -351,18 +351,21 @@ function getWhisperWorker() {
 }
 
 function normalizeSpeechAudio(samples) {
+  // Remove DC offset and normalize by average speech energy, not a single loud click.
   let mean = 0;
   for (let i = 0; i < samples.length; i += 1) mean += samples[i];
   mean /= Math.max(samples.length, 1);
-  let peak = 0;
+
+  let energy = 0;
   for (let i = 0; i < samples.length; i += 1) {
     samples[i] -= mean;
-    peak = Math.max(peak, Math.abs(samples[i]));
+    energy += samples[i] * samples[i];
   }
-  if (peak > 0.00001) {
-    const gain = Math.min(6, 0.92 / peak);
+  const rms = Math.sqrt(energy / Math.max(samples.length, 1));
+  if (rms > 0.00001) {
+    const gain = Math.min(4, 0.12 / rms);
     for (let i = 0; i < samples.length; i += 1) {
-      samples[i] = Math.max(-1, Math.min(1, samples[i] * gain));
+      samples[i] = Math.max(-0.98, Math.min(0.98, samples[i] * gain));
     }
   }
   return samples;
@@ -499,8 +502,10 @@ async function startListening() {
     recordedChunks = [];
     recordingLanguage = languageSelect.value;
     let recordingFailed = false;
-    const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported?.(type));
-    mediaRecorder = mimeType ? new MediaRecorder(recordingStream, { mimeType }) : new MediaRecorder(recordingStream);
+    const mimeType = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((type) => MediaRecorder.isTypeSupported?.(type));
+    const recorderOptions = { audioBitsPerSecond: 160000 };
+    if (mimeType) recorderOptions.mimeType = mimeType;
+    mediaRecorder = new MediaRecorder(recordingStream, recorderOptions);
 
     recordingStream.getAudioTracks().forEach((track) => {
       track.addEventListener("ended", () => {
