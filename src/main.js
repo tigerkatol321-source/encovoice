@@ -24,6 +24,7 @@ let finalTranscript = "";
 let mediaRecorder = null;
 let recordingStream = null;
 let recordedChunks = [];
+let recordingLanguage = "en-PH";
 let whisperWorker = null;
 let whisperRequestId = 0;
 let pendingWhisperRequest = null;
@@ -71,6 +72,11 @@ function scheduleSave() {
   }, 250);
 }
 function createDocument() {
+  if (isStarting || isListening || isTranscribing) {
+    statusText.textContent = "Finish the current recording and transcription before creating another document.";
+    showView("voice");
+    return;
+  }
   // Save the current document before creating and opening another one.
   clearTimeout(saveTimer);
   updateActiveDocument();
@@ -87,7 +93,11 @@ function createDocument() {
 function openDocument(id) {
   const doc = documents.find((item) => item.id === id);
   if (!doc) return;
-  if (isListening) stopListening();
+  if (isStarting || isListening || isTranscribing) {
+    statusText.textContent = "Finish the current recording and transcription before opening another document.";
+    showView("voice");
+    return;
+  }
 
   // Flush the previous document before changing the active document.
   clearTimeout(saveTimer);
@@ -355,7 +365,7 @@ function transcribeWithWhisper(audio, language) {
   });
 }
 
-async function transcribeRecording(blob) {
+async function transcribeRecording(blob, language) {
   if (!blob || blob.size < 1500) {
     statusText.textContent = "The recording was too short or empty. Speak for a moment and try again.";
     return;
@@ -379,7 +389,7 @@ async function transcribeRecording(blob) {
     audioContext = null;
 
     statusText.textContent = "Starting local Whisper transcription. The first use downloads the model; later recordings can work offline.";
-    const text = await transcribeWithWhisper(audio, languageSelect.value);
+    const text = await transcribeWithWhisper(audio, language);
     if (!text) {
       statusText.textContent = "Whisper did not detect clear speech. Check the microphone level and try speaking a little closer to it.";
       return;
@@ -435,6 +445,7 @@ async function startListening() {
     if (!window.MediaRecorder) throw new Error("Audio recording is not supported by this version of EncoVoice.");
 
     recordedChunks = [];
+    recordingLanguage = languageSelect.value;
     const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported?.(type));
     mediaRecorder = mimeType ? new MediaRecorder(recordingStream, { mimeType }) : new MediaRecorder(recordingStream);
 
@@ -458,7 +469,7 @@ async function startListening() {
       recordingStream = null;
       mediaRecorder = null;
       setListening(false);
-      void transcribeRecording(completedBlob);
+      void transcribeRecording(completedBlob, recordingLanguage);
     }, { once: true });
 
     mediaRecorder.start(1000);
@@ -503,6 +514,7 @@ $("#copyButton").addEventListener("click", async () => {
   catch { statusText.textContent = "Copy was blocked. Select the text and copy it manually."; }
 });
 $("#clearButton").addEventListener("click", () => {
+  if (isStarting || isListening || isTranscribing) { statusText.textContent = "Finish the current recording and transcription before clearing this document."; return; }
   if (transcriptBox.value && !window.confirm("Clear the text in this document?")) return;
   stopListening();
   transcriptBox.value = "";
