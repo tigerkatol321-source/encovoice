@@ -71,6 +71,7 @@ if (root) {
         <p class="productivity-privacy" id="${key}-privacy"></p>
       </section>`;
     root.append(section);
+    if (key === "translation") section.querySelector("#translation-privacy").textContent = "Privacy: text you submit is sent to the free MyMemory online translation service. Do not submit private or sensitive text.";
   }
 }
 
@@ -99,20 +100,21 @@ function simplify(text) {
     .replace(/\bterminate\b/gi, "end").replace(/\bin order to\b/gi, "to")
     .replace(/\bprior to\b/gi, "before").replace(/\bsubsequent to\b/gi, "after");
 }
-function summarize(text) {
+function summarize(text, ratio = 0.3) {
   const parts = sentences(text);
-  if (parts.length <= 2) return "Summary\n" + text.trim();
+  if (parts.length <= 2) return "SUMMARY\n\n" + text.trim();
+  const frequencies = new Map();
+  for (const token of text.toLowerCase().match(/[a-z0-9]{4,}/g) || []) {
+    frequencies.set(token, (frequencies.get(token) || 0) + 1);
+  }
   const ranked = parts.map((sentence, index) => {
-    const tokens = words(sentence.toLowerCase()).map(w => w.replace(/[^a-z0-9]/g, ""));
-    const frequency = new Map();
-    for (const token of tokens) if (token.length > 3) frequency.set(token, (frequency.get(token) || 0) + 1);
-    const score = tokens.reduce((sum, token) => sum + (frequency.get(token) || 0), 0) / Math.max(tokens.length, 1);
+    const tokens = sentence.toLowerCase().match(/[a-z0-9]{4,}/g) || [];
+    const score = tokens.reduce((sum, token) => sum + (frequencies.get(token) || 0), 0) / Math.sqrt(Math.max(tokens.length, 1));
     return { sentence, index, score };
   });
-  const count = Math.max(2, Math.ceil(parts.length * 0.3));
-  const chosen = ranked.sort((a,b) => b.score - a.score).slice(0, count).sort((a,b) => a.index - b.index);
-  return "SUMMARY\n\n" + chosen.map(item => "• " + item.sentence).join("\n\n") +
-    "\n\nKey details: " + words(text).length + " words in the source text.";
+  const count = Math.max(1, Math.ceil(parts.length * ratio));
+  return "SUMMARY\n\n" + ranked.sort((a, b) => b.score - a.score).slice(0, count)
+    .sort((a, b) => a.index - b.index).map(item => "• " + item.sentence).join("\n");
 }
 function makeLectureNotes(text) {
   const parts = sentences(text);
@@ -196,10 +198,8 @@ async function runTool(key) {
         .replace(/\bi\b/g, "I");
       privacy.textContent = "Local writing cleanup: spacing, capitalization, and selected wording improvements. It is not a full AI grammar checker; review the result.";
     } else if (key === "summary") {
-      const all = sentences(text);
       const ratio = $("summary-length").value === "short" ? 0.18 : $("summary-length").value === "detailed" ? 0.55 : 0.32;
-      const amount = Math.max(1, Math.ceil(all.length * ratio));
-      result = "SUMMARY\n\n" + (all.length <= amount ? text : all.slice(0, amount).map(s => "• " + s).join("\n"));
+      result = summarize(text, ratio);
       privacy.textContent = "Processed locally on this computer. This is an extractive summary; check it against the original.";
     } else if (key === "lecture") {
       result = makeLectureNotes(text);
