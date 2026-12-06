@@ -3,6 +3,7 @@ import "./style.css";
 const $ = (selector) => document.querySelector(selector);
 const transcriptBox = $("#transcript");
 const recordButton = $("#recordButton");
+const checkMicButton = $("#checkMicButton");
 const recordButtonText = $("#recordButtonText");
 const statusText = $("#statusText");
 const languageSelect = $("#languageSelect");
@@ -19,6 +20,7 @@ let documents = [];
 let activeDocumentId = null;
 let recognition = null;
 let isListening = false;
+let isStarting = false;
 let finalTranscript = "";
 let saveTimer = null;
 let currentTheme = "light";
@@ -219,11 +221,83 @@ function setListening(value) {
   isListening = value;
   recordButton.classList.toggle("is-recording", value);
   recordButtonText.textContent = value ? "Stop voice typing" : "Start voice typing";
+  recordButton.disabled = value || isStarting ? false : false;
   if (value) statusText.textContent = "Listening… speak clearly, then select Stop.";
 }
 let shouldKeepListening = false;
 let recognitionRestartCount = 0;
 let recognitionRestartTimer = null;
+
+function microphoneErrorMessage(error) {
+  const name = error?.name || "UnknownError";
+  if (name === "NotAllowedError" || name === "SecurityError") {
+    return "Microphone permission is blocked. In Windows Settings > Privacy & security > Microphone, turn on Microphone access and Let desktop apps access your microphone. Then close and reopen EncoVoice.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "No microphone was detected. Connect a microphone or enable the built-in microphone in Windows Settings > System > Sound > Input.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError") {
+    return "Windows found the microphone but could not open it. Close other apps using the mic, check the input device in Windows Sound settings, and try again.";
+  }
+  if (name === "OverconstrainedError") {
+    return "The selected microphone settings are not supported by this device. Check the input device in Windows Sound settings.";
+  }
+  return "Microphone check failed (" + name + "): " + (error?.message || "Please check Windows sound and privacy settings.");
+}
+
+async function requestMicrophone() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("Microphone capture is unavailable in this app runtime. Update or reinstall EncoVoice and check Windows microphone privacy settings.");
+  }
+
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      },
+      video: false
+    });
+  } catch (error) {
+    // Retry with the browser's simplest audio constraint for older drivers.
+    if (error?.name === "OverconstrainedError" || error?.name === "NotReadableError") {
+      return navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    }
+    throw error;
+  }
+}
+
+async function checkMicrophone() {
+  if (isStarting || isListening || shouldKeepListening) {
+    statusText.textContent = "Stop voice typing before running the microphone check.";
+    return;
+  }
+  checkMicButton.disabled = true;
+  checkMicButton.textContent = "Checking…";
+  statusText.textContent = "Requesting microphone access…";
+  let stream;
+  try {
+    stream = await requestMicrophone();
+    const audioTracks = stream.getAudioTracks();
+    if (!audioTracks.length || audioTracks.every((track) => track.readyState !== "live")) {
+      throw new Error("Windows granted access but did not provide an active audio input.");
+    }
+    let inputCount = 0;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      inputCount = devices.filter((device) => device.kind === "audioinput").length;
+    } catch { /* Some runtimes do not expose device labels or enumeration. */ }
+    const deviceName = audioTracks[0].label || "Default microphone";
+    statusText.textContent = "Microphone access works: " + deviceName + (inputCount ? " · " + inputCount + " input device(s) found." : ".") + " This checks access, not speech recognition.";
+  } catch (error) {
+    statusText.textContent = microphoneErrorMessage(error);
+  } finally {
+    stream?.getTracks().forEach((track) => track.stop());
+    checkMicButton.disabled = false;
+    checkMicButton.textContent = "Check microphone";
+  }
+}
 
 function stopListening() {
   shouldKeepListening = false;
@@ -235,33 +309,29 @@ function stopListening() {
 }
 
 async function startListening() {
-  if (isListening || shouldKeepListening) return;
-
-  if (!navigator.mediaDevices?.getUserMedia) {
-    statusText.textContent = "This app cannot access a microphone in its current environment. Restart EncoVoice and check Windows microphone privacy settings.";
-    return;
-  }
-
+  if (isStarting || isListening || shouldKeepListening) return;
+  isStarting = true;
+  recordButton.disabled = true;
   statusText.textContent = "Checking microphone access…";
+
   let permissionStream;
   try {
-    permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    permissionStream.getTracks().forEach((track) => track.stop());
+    permissionStream = await requestMicrophone();
+    const activeTracks = permissionStream.getAudioTracks().filter((track) => track.readyState === "live");
+    if (!activeTracks.length) throw new Error("The microphone did not provide a live audio stream.");
   } catch (error) {
-    if (error.name === "NotAllowedError" || error.name === "SecurityError") {
-      statusText.textContent = "Microphone access is blocked. In Windows Settings > Privacy & security > Microphone, enable Microphone access and Let desktop apps access your microphone, then restart EncoVoice.";
-    } else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
-      statusText.textContent = "No microphone was found. Connect a microphone or enable your laptop's built-in microphone.";
-    } else if (error.name === "NotReadableError" || error.name === "TrackStartError") {
-      statusText.textContent = "Windows could not open the microphone. Close other apps using it and check Windows Sound settings.";
-    } else {
-      statusText.textContent = "Microphone check failed: " + (error.message || error.name || "unknown error");
-    }
+    statusText.textContent = microphoneErrorMessage(error);
+    isStarting = false;
+    recordButton.disabled = false;
     return;
+  } finally {
+    permissionStream?.getTracks().forEach((track) => track.stop());
   }
 
   if (!SpeechRecognition) {
-    statusText.textContent = "The microphone permission works, but this EncoVoice build has no compatible speech-recognition engine. Voice transcription needs the offline Whisper engine; it is not installed in this build yet.";
+    statusText.textContent = "Microphone access is working, but this Electron build does not provide a compatible speech-recognition engine. Voice typing needs the offline Whisper engine, which is not integrated yet.";
+    isStarting = false;
+    recordButton.disabled = false;
     return;
   }
 
@@ -273,8 +343,11 @@ async function startListening() {
   recognition.lang = languageSelect.value;
   recognition.continuous = true;
   recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
 
   recognition.onstart = () => {
+    isStarting = false;
+    recordButton.disabled = false;
     setListening(true);
   };
 
@@ -282,8 +355,12 @@ async function startListening() {
     let interim = "";
     for (let i = event.resultIndex; i < event.results.length; i += 1) {
       const spoken = event.results[i][0].transcript;
-      if (event.results[i].isFinal) finalTranscript += spoken + " ";
-      else interim += spoken;
+      if (event.results[i].isFinal) {
+        finalTranscript += spoken + " ";
+        recognitionRestartCount = 0;
+      } else {
+        interim += spoken;
+      }
     }
     transcriptBox.value = finalTranscript + interim;
     updateWordCount();
@@ -292,11 +369,12 @@ async function startListening() {
 
   recognition.onerror = (event) => {
     const messages = {
-      "not-allowed": "Speech recognition was blocked. Check Windows microphone privacy settings and restart EncoVoice.",
-      "service-not-allowed": "The speech service is unavailable in this desktop build. An offline speech engine is needed.",
-      "no-speech": "No speech was detected. Keep speaking or try again in a quieter place.",
-      "network": "The online speech service could not be reached. Check your internet connection. If this repeats, this build needs the offline Whisper engine.",
-      "audio-capture": "The speech service could not access the microphone. Check Windows Sound settings."
+      "not-allowed": "Speech recognition permission was denied. Check Windows microphone privacy settings, then restart EncoVoice.",
+      "service-not-allowed": "The speech-recognition service is unavailable in this Electron build. Microphone access may work, but transcription needs a compatible engine.",
+      "no-speech": "No speech was detected. Check that the correct microphone is selected as the Windows default input.",
+      "network": "The online speech service could not be reached. Check the internet connection. This build does not yet include offline Whisper.",
+      "audio-capture": "Speech recognition could not open the microphone. Check the Windows default input and close other apps using it.",
+      "aborted": "Speech recognition was stopped."
     };
     statusText.textContent = messages[event.error] || "Speech recognition error: " + event.error;
     if (["not-allowed", "service-not-allowed", "network", "audio-capture"].includes(event.error)) {
@@ -307,51 +385,68 @@ async function startListening() {
 
   recognition.onend = () => {
     if (!shouldKeepListening) {
+      isStarting = false;
+      recordButton.disabled = false;
       setListening(false);
-      if (!statusText.textContent.includes("blocked") &&
+      if (!statusText.textContent.includes("denied") &&
           !statusText.textContent.includes("unavailable") &&
-          !statusText.textContent.includes("could not")) {
+          !statusText.textContent.includes("could not") &&
+          !statusText.textContent.includes("blocked")) {
         statusText.textContent = "Voice typing stopped. Your text is saved locally.";
       }
       scheduleSave();
       return;
     }
 
-    // Some Chromium builds end a continuous recognition session after a short pause.
-    // Restart a limited number of times instead of silently switching the mic off.
-    if (recognitionRestartCount < 2) {
+    // Recover from short Chromium recognition sessions, but stop after repeated failures.
+    if (recognitionRestartCount < 5) {
       recognitionRestartCount += 1;
-      statusText.textContent = "Reconnecting to speech recognition…";
+      statusText.textContent = "Reconnecting to speech recognition (" + recognitionRestartCount + "/5)…";
       recognitionRestartTimer = setTimeout(() => {
         if (!shouldKeepListening || !recognition) return;
         try { recognition.start(); }
         catch {
           shouldKeepListening = false;
+          isStarting = false;
+          recordButton.disabled = false;
           setListening(false);
-          statusText.textContent = "Speech recognition stopped unexpectedly. Please try again; if it repeats, this build needs the offline Whisper engine.";
+          statusText.textContent = "Speech recognition could not restart. Check the Windows default microphone and try again.";
         }
-      }, 500);
+      }, Math.min(500 * recognitionRestartCount, 2000));
     } else {
       shouldKeepListening = false;
+      isStarting = false;
+      recordButton.disabled = false;
       setListening(false);
-      statusText.textContent = "Speech recognition kept stopping. This desktop build needs the offline Whisper engine for reliable voice typing.";
+      statusText.textContent = "Speech recognition repeatedly stopped. The microphone may be available, but this build needs a compatible offline speech engine for reliable typing.";
       scheduleSave();
     }
   };
 
   try {
     recognition.start();
-    statusText.textContent = "Starting microphone…";
+    statusText.textContent = "Starting speech recognition…";
   } catch (error) {
     shouldKeepListening = false;
+    isStarting = false;
+    recordButton.disabled = false;
     setListening(false);
     statusText.textContent = "Could not start speech recognition: " + (error.message || "Please try again.");
   }
 }
 
 recordButton.addEventListener("click", () => {
+  if (isStarting) return;
   if (shouldKeepListening || isListening) stopListening();
   else void startListening();
+});
+checkMicButton.addEventListener("click", () => void checkMicrophone());
+window.addEventListener("beforeunload", () => {
+  shouldKeepListening = false;
+  clearTimeout(recognitionRestartTimer);
+  if (recognition) {
+    try { recognition.abort(); } catch { /* Window is closing. */ }
+  }
 });
 transcriptBox.addEventListener("input", () => { finalTranscript = transcriptBox.value; updateWordCount(); scheduleSave(); });
 documentTitleInput.addEventListener("input", scheduleSave);
