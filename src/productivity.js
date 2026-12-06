@@ -223,10 +223,10 @@ async function correctGrammar(text, language) {
   }
   if (!changes.length) {
     return matches.length
-      ? text + "\\n\\nNo automatic corrections were available for the suggestions. Review the highlighted issues in your original text."
-      : text + "\\n\\nNo grammar or spelling issues were found.";
+      ? text + "\n\nNo automatic corrections were available for the suggestions. Review the highlighted issues in your original text."
+      : text + "\n\nNo grammar or spelling issues were found.";
   }
-  return corrected + "\\n\\nCHECK SUMMARY\\n" + changes.length + " suggested correction(s) applied. Review the text before using it.";
+  return corrected + "\n\nCHECK SUMMARY\n" + changes.length + " suggested correction(s) applied. Review the text before using it.";
 }
 
 async function runTool(key) {
