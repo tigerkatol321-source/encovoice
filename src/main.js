@@ -146,6 +146,11 @@ function renderDocumentList() {
     remove.type = "button";
     remove.textContent = "Delete";
     remove.addEventListener("click", () => {
+      if (isStarting || isListening || isTranscribing) {
+        statusText.textContent = "Finish recording and transcription before deleting a document.";
+        showView("voice");
+        return;
+      }
       if (!window.confirm("Delete “" + (doc.title || "Untitled document") + "”? This cannot be undone unless you have a backup.")) return;
       documents = documents.filter((entry) => entry.id !== doc.id);
       if (activeDocumentId === doc.id) {
@@ -548,6 +553,10 @@ function downloadFile(filename, content, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 $("#exportBackupButton").addEventListener("click", () => {
+  if (isStarting || isListening || isTranscribing) {
+    $("#backupStatus").textContent = "Finish recording and transcription before exporting a backup.";
+    return;
+  }
   updateActiveDocument();
   persistDocuments();
   const backup = { app: "EncoVoice", formatVersion: 1, exportedAt: new Date().toISOString(), documents, settings: safeRead(SETTINGS_KEY, {}) };
@@ -559,6 +568,11 @@ $("#importBackupButton").addEventListener("click", () => $("#backupFileInput").c
 $("#backupFileInput").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   if (!file) return;
+  if (isStarting || isListening || isTranscribing) {
+    $("#backupStatus").textContent = "Finish recording and transcription before restoring a backup.";
+    event.target.value = "";
+    return;
+  }
   try {
     const backup = JSON.parse(await file.text());
     if (backup.app !== "EncoVoice" || backup.formatVersion !== 1 || !Array.isArray(backup.documents)) throw new Error("This is not a supported EncoVoice backup.");
