@@ -24,8 +24,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check electron/main.cjs
-          node --check src/main.js
-          node --check src/whisper.worker.js
+          node --input-type=module --check < src/main.js
+          node --input-type=module --check < src/whisper.worker.js
           node --check scripts/whisper-smoke-test.mjs
       - name: Test Whisper model inference
         run: npm run test:whisper
