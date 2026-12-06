@@ -75,8 +75,13 @@ function createDocument() {
 function openDocument(id) {
   const doc = documents.find((item) => item.id === id);
   if (!doc) return;
-  if (isListening) stopListening();
+  if (shouldKeepListening || isListening) stopListening();
+
+  // Flush the previous document before changing the active document.
   clearTimeout(saveTimer);
+  updateActiveDocument();
+  persistDocuments();
+
   activeDocumentId = id;
   documentTitleInput.value = doc.title || "Untitled document";
   transcriptBox.value = doc.content || "";
@@ -256,7 +261,7 @@ async function startListening() {
   }
 
   finalTranscript = transcriptBox.value;
-  if (finalTranscript && !/\\s$/.test(finalTranscript)) finalTranscript += " ";
+  if (finalTranscript && !/\s$/.test(finalTranscript)) finalTranscript += " ";
   shouldKeepListening = true;
   recognitionRestartCount = 0;
   recognition = new SpeechRecognition();
@@ -346,7 +351,7 @@ recordButton.addEventListener("click", () => {
 transcriptBox.addEventListener("input", () => { finalTranscript = transcriptBox.value; updateWordCount(); scheduleSave(); });
 documentTitleInput.addEventListener("input", scheduleSave);
 languageSelect.addEventListener("change", () => {
-  if (isListening) { stopListening(); statusText.textContent = "Language changed. Start voice typing again when ready."; }
+  if (shouldKeepListening || isListening) { stopListening(); statusText.textContent = "Language changed. Start voice typing again when ready."; }
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ language: languageSelect.value })); } catch { /* Optional preference. */ }
 });
 $("#copyButton").addEventListener("click", async () => {
