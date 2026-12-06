@@ -13,13 +13,13 @@ EncoVoice is a Windows desktop workspace for voice typing and local documents, b
 
 ## Voice typing and local Whisper
 
-Voice Studio records audio locally and transcribes it with the multilingual Whisper Tiny model using WebAssembly. It does not use the browser's online Speech Recognition service.
+Voice Studio records audio locally and transcribes it with the multilingual Whisper Base model using WebAssembly. It does not use the browser's online Speech Recognition service.
 
 - The first transcription requires an internet connection to download the Whisper model (roughly tens of megabytes; the exact size depends on model files).
 - The model is cached by the app. After the first successful download, transcription can run locally without an internet connection.
 - Choose English (Philippines) or Filipino before recording. Filipino uses Whisper's Tagalog language setting.
 - Press **Start voice typing**, speak, then press **Stop voice typing**. EncoVoice transcribes the recording after you finish.
-- Whisper Tiny is designed to run on ordinary computers, but transcription speed depends on the laptop's processor and memory. Very long recordings may take time.
+- Whisper Base is more accurate than Tiny in many cases, but it needs more memory and processing time. EncoVoice converts recordings to mono 16 kHz audio and normalizes quiet input before transcription. Clear speech and a suitable microphone still matter; review names and technical terms.
 
 If microphone access is blocked, enable **Settings > Privacy & security > Microphone > Microphone access** and **Let desktop apps access your microphone** in Windows.
 
