@@ -221,7 +221,6 @@ function setListening(value) {
   isListening = value;
   recordButton.classList.toggle("is-recording", value);
   recordButtonText.textContent = value ? "Stop voice typing" : "Start voice typing";
-  recordButton.disabled = value || isStarting ? false : false;
   if (value) statusText.textContent = "Listening… speak clearly, then select Stop.";
 }
 let shouldKeepListening = false;
