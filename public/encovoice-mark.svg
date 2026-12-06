@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">EncoVoice voice document logo</title>
+  <defs>
+    <linearGradient id="bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4389F2"/>
+      <stop offset="1" stop-color="#174A9E"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="36" y1="24" x2="94" y2="105" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EAF2FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="29" fill="url(#bg)"/>
+  <path d="M37 20h37l22 22v59a8 8 0 0 1-8 8H37a8 8 0 0 1-8-8V28a8 8 0 0 1 8-8Z" fill="url(#paper)"/>
+  <path d="M74 20v17a5 5 0 0 0 5 5h17" fill="#C9DDFF"/>
+  <path d="M43 55h11m-11 12h8" stroke="#8AADE0" stroke-width="5" stroke-linecap="round"/>
+  <path d="M59 68V58m8 15V51m8 24V55m8 18V60" stroke="#2868D9" stroke-width="5" stroke-linecap="round"/>
+  <path d="M43 88h42" stroke="#B4C9E9" stroke-width="5" stroke-linecap="round"/>
+</svg>
