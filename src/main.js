@@ -1,51 +1,156 @@
 import "./style.css";
 
-const transcriptBox = document.querySelector("#transcript");
-const recordButton = document.querySelector("#recordButton");
-const recordButtonText = document.querySelector("#recordButtonText");
-const statusText = document.querySelector("#statusText");
-const languageSelect = document.querySelector("#languageSelect");
-const wordCount = document.querySelector("#wordCount");
-const copyButton = document.querySelector("#copyButton");
-const clearButton = document.querySelector("#clearButton");
-const themeButton = document.querySelector("#themeButton");
-const themeIcon = document.querySelector("#themeIcon");
-
-const STORAGE_KEY = "encovoice-transcript-v1";
+const $ = (selector) => document.querySelector(selector);
+const transcriptBox = $("#transcript");
+const recordButton = $("#recordButton");
+const recordButtonText = $("#recordButtonText");
+const statusText = $("#statusText");
+const languageSelect = $("#languageSelect");
+const wordCount = $("#wordCount");
+const saveStatus = $("#saveStatus");
+const documentTitleInput = $("#documentTitle");
+const STORAGE_KEY = "encovoice-documents-v1";
 const THEME_KEY = "encovoice-theme-v1";
+const SETTINGS_KEY = "encovoice-settings-v1";
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let documents = [];
+let activeDocumentId = null;
 let recognition = null;
 let isListening = false;
 let finalTranscript = "";
+let saveTimer = null;
+let currentTheme = "light";
 
+function makeId() {
+  return window.crypto?.randomUUID?.() || "doc-" + Date.now() + "-" + Math.random().toString(16).slice(2);
+}
+function safeRead(key, fallback) {
+  try { const value = localStorage.getItem(key); return value ? JSON.parse(value) : fallback; }
+  catch { return fallback; }
+}
+function persistDocuments() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(documents));
+    saveStatus.textContent = "Saved locally";
+    return true;
+  } catch {
+    saveStatus.textContent = "Storage full — export a backup";
+    statusText.textContent = "Could not save. Your browser storage may be full.";
+    return false;
+  }
+}
 function updateWordCount() {
   const words = transcriptBox.value.trim() ? transcriptBox.value.trim().split(/\s+/).length : 0;
   wordCount.textContent = words + (words === 1 ? " word" : " words");
 }
-
-function saveTranscript() {
-  try { localStorage.setItem(STORAGE_KEY, transcriptBox.value); }
-  catch { statusText.textContent = "Could not save the transcript on this computer."; }
+function updateActiveDocument() {
+  if (!activeDocumentId) return;
+  const doc = documents.find((item) => item.id === activeDocumentId);
+  if (!doc) return;
+  doc.title = documentTitleInput.value.trim() || "Untitled document";
+  doc.content = transcriptBox.value;
+  doc.updatedAt = new Date().toISOString();
 }
-
+function scheduleSave() {
+  saveStatus.textContent = "Saving…";
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    updateActiveDocument();
+    persistDocuments();
+    renderDocumentList();
+  }, 250);
+}
+function createDocument() {
+  const doc = { id: makeId(), title: "Untitled document", content: "", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  documents.unshift(doc);
+  activeDocumentId = doc.id;
+  persistDocuments();
+  openDocument(doc.id);
+  showView("voice");
+  documentTitleInput.focus();
+}
+function openDocument(id) {
+  const doc = documents.find((item) => item.id === id);
+  if (!doc) return;
+  if (isListening) stopListening();
+  clearTimeout(saveTimer);
+  activeDocumentId = id;
+  documentTitleInput.value = doc.title || "Untitled document";
+  transcriptBox.value = doc.content || "";
+  finalTranscript = transcriptBox.value;
+  updateWordCount();
+  saveStatus.textContent = "Saved locally";
+  renderDocumentList();
+}
+function renderDocumentList() {
+  const list = $("#documentList");
+  const empty = $("#emptyDocuments");
+  if (!list || !empty) return;
+  const query = ($("#documentSearch")?.value || "").trim().toLowerCase();
+  const filtered = documents.filter((doc) => (doc.title + " " + doc.content).toLowerCase().includes(query));
+  list.replaceChildren();
+  empty.hidden = filtered.length > 0;
+  if (filtered.length === 0 && query) empty.textContent = "No documents match your search.";
+  else empty.textContent = "No documents yet. Create a document to get started.";
+  for (const doc of filtered) {
+    const item = document.createElement("article");
+    item.className = "document-list-item";
+    const info = document.createElement("div");
+    info.className = "document-list-info";
+    const title = document.createElement("strong");
+    title.textContent = doc.title || "Untitled document";
+    const preview = document.createElement("span");
+    preview.textContent = (doc.content || "No text yet").replace(/\s+/g, " ").slice(0, 105);
+    const date = document.createElement("small");
+    date.textContent = "Updated " + new Date(doc.updatedAt || Date.now()).toLocaleString();
+    info.append(title, preview, date);
+    const actions = document.createElement("div");
+    actions.className = "document-list-actions";
+    const open = document.createElement("button");
+    open.className = "secondary-button";
+    open.type = "button";
+    open.textContent = "Open";
+    open.addEventListener("click", () => { openDocument(doc.id); showView("voice"); });
+    const remove = document.createElement("button");
+    remove.className = "secondary-button danger-button";
+    remove.type = "button";
+    remove.textContent = "Delete";
+    remove.addEventListener("click", () => {
+      if (!window.confirm("Delete “" + (doc.title || "Untitled document") + "”? This cannot be undone unless you have a backup.")) return;
+      documents = documents.filter((entry) => entry.id !== doc.id);
+      if (activeDocumentId === doc.id) {
+        if (documents[0]) openDocument(documents[0].id);
+        else { activeDocumentId = null; documentTitleInput.value = "Untitled document"; transcriptBox.value = ""; finalTranscript = ""; updateWordCount(); }
+      }
+      persistDocuments();
+      renderDocumentList();
+    });
+    actions.append(open, remove);
+    item.append(info, actions);
+    list.append(item);
+  }
+}
+function showView(view) {
+  document.querySelectorAll(".app-view").forEach((section) => section.classList.add("hidden"));
+  const target = $("#view-" + view);
+  if (target) target.classList.remove("hidden");
+  document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === view));
+  if (view === "documents") renderDocumentList();
+}
 function applyTheme(theme) {
   const dark = theme === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
-  themeIcon.textContent = dark ? "☀" : "☾";
-  themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  $("#themeIcon").textContent = dark ? "☀" : "☾";
+  $("#themeButton").setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0d1727" : "#f5f7fb");
 }
-
-let currentTheme = "light";
-try {
-  currentTheme = localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
-} catch { currentTheme = "light"; }
+currentTheme = safeRead(THEME_KEY, "light") === "dark" ? "dark" : "light";
 applyTheme(currentTheme);
-
-themeButton.addEventListener("click", () => {
+$("#themeButton").addEventListener("click", () => {
   currentTheme = currentTheme === "light" ? "dark" : "light";
   applyTheme(currentTheme);
-  try { localStorage.setItem(THEME_KEY, currentTheme); } catch { /* Theme still works for this session. */ }
+  try { localStorage.setItem(THEME_KEY, JSON.stringify(currentTheme)); } catch { /* Theme still works for this session. */ }
 });
 
 function setListening(value) {
@@ -54,25 +159,20 @@ function setListening(value) {
   recordButtonText.textContent = value ? "Stop voice typing" : "Start voice typing";
   if (value) statusText.textContent = "Listening… select Stop when you finish.";
 }
-
 function stopListening() {
   if (recognition && isListening) recognition.stop();
 }
-
 function startListening() {
   if (!SpeechRecognition) {
-    statusText.textContent = "Speech recognition is not available in this app yet. The dedicated online speech service will be connected in a later setup step.";
+    statusText.textContent = "Speech recognition is not available in this app yet. A dedicated online speech service still needs to be connected.";
     return;
   }
-
   finalTranscript = transcriptBox.value;
   if (finalTranscript && !/\s$/.test(finalTranscript)) finalTranscript += " ";
-
   recognition = new SpeechRecognition();
   recognition.lang = languageSelect.value;
   recognition.continuous = true;
   recognition.interimResults = true;
-
   recognition.onstart = () => setListening(true);
   recognition.onresult = (event) => {
     let interim = "";
@@ -83,7 +183,7 @@ function startListening() {
     }
     transcriptBox.value = finalTranscript + interim;
     updateWordCount();
-    saveTranscript();
+    scheduleSave();
   };
   recognition.onerror = (event) => {
     const messages = {
@@ -96,53 +196,107 @@ function startListening() {
   };
   recognition.onend = () => {
     setListening(false);
-    if (!statusText.textContent.includes("blocked") && !statusText.textContent.includes("not available")) {
-      statusText.textContent = "Your microphone is ready when you are.";
-    }
-    saveTranscript();
+    if (!statusText.textContent.includes("blocked") && !statusText.textContent.includes("not available")) statusText.textContent = "Your microphone is ready when you are.";
+    scheduleSave();
   };
-
-  try { recognition.start(); }
-  catch { statusText.textContent = "Could not start speech recognition. Please try again."; }
+  try { recognition.start(); } catch { statusText.textContent = "Could not start speech recognition. Please try again."; }
 }
-
 recordButton.addEventListener("click", () => isListening ? stopListening() : startListening());
-
-transcriptBox.addEventListener("input", () => {
-  finalTranscript = transcriptBox.value;
-  updateWordCount();
-  saveTranscript();
-});
-
+transcriptBox.addEventListener("input", () => { finalTranscript = transcriptBox.value; updateWordCount(); scheduleSave(); });
+documentTitleInput.addEventListener("input", scheduleSave);
 languageSelect.addEventListener("change", () => {
-  if (isListening) {
-    stopListening();
-    statusText.textContent = "Language changed. Start voice typing again when ready.";
-  }
+  if (isListening) { stopListening(); statusText.textContent = "Language changed. Start voice typing again when ready."; }
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ language: languageSelect.value })); } catch { /* Optional preference. */ }
 });
-
-copyButton.addEventListener("click", async () => {
-  if (!transcriptBox.value.trim()) {
-    statusText.textContent = "There is no text to copy yet.";
-    return;
-  }
-  try {
-    await navigator.clipboard.writeText(transcriptBox.value);
-    statusText.textContent = "Transcript copied.";
-  } catch {
-    statusText.textContent = "Copy was blocked. Select the text and copy it manually.";
-  }
+$("#copyButton").addEventListener("click", async () => {
+  if (!transcriptBox.value.trim()) { statusText.textContent = "There is no text to copy yet."; return; }
+  try { await navigator.clipboard.writeText(transcriptBox.value); statusText.textContent = "Transcript copied."; }
+  catch { statusText.textContent = "Copy was blocked. Select the text and copy it manually."; }
 });
-
-clearButton.addEventListener("click", () => {
+$("#clearButton").addEventListener("click", () => {
+  if (transcriptBox.value && !window.confirm("Clear the text in this document?")) return;
   stopListening();
   transcriptBox.value = "";
   finalTranscript = "";
   updateWordCount();
-  saveTranscript();
-  statusText.textContent = "Document cleared.";
+  scheduleSave();
+  statusText.textContent = "Document text cleared.";
+});
+$("#saveDocumentButton").addEventListener("click", () => {
+  updateActiveDocument();
+  if (persistDocuments()) statusText.textContent = "Document saved on this computer.";
+});
+$("#newDocumentButton").addEventListener("click", createDocument);
+$("#documentSearch").addEventListener("input", renderDocumentList);
+
+document.querySelectorAll(".nav-item").forEach((item) => {
+  item.addEventListener("click", () => {
+    const view = item.dataset.view;
+    if (view === "voice" || view === "documents" || view === "backup") showView(view);
+    else {
+      const label = item.querySelector("span:nth-child(2)")?.textContent || "Feature";
+      $("#comingSoonTitle").textContent = label;
+      $("#comingSoonFeature").textContent = label + " is in development";
+      showView("coming-soon");
+      document.querySelectorAll(".nav-item").forEach((nav) => nav.classList.remove("active"));
+      item.classList.add("active");
+    }
+  });
 });
 
-try { transcriptBox.value = localStorage.getItem(STORAGE_KEY) || ""; }
-catch { transcriptBox.value = ""; }
-updateWordCount();
+function downloadFile(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$("#exportBackupButton").addEventListener("click", () => {
+  updateActiveDocument();
+  persistDocuments();
+  const backup = { app: "EncoVoice", formatVersion: 1, exportedAt: new Date().toISOString(), documents, settings: safeRead(SETTINGS_KEY, {}) };
+  const date = new Date().toISOString().slice(0, 10);
+  downloadFile("EncoVoice-Backup-" + date + ".json", JSON.stringify(backup, null, 2), "application/json");
+  $("#backupStatus").textContent = "Backup exported. Keep the JSON file somewhere safe.";
+});
+$("#importBackupButton").addEventListener("click", () => $("#backupFileInput").click());
+$("#backupFileInput").addEventListener("change", async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const backup = JSON.parse(await file.text());
+    if (backup.app !== "EncoVoice" || backup.formatVersion !== 1 || !Array.isArray(backup.documents)) throw new Error("This is not a supported EncoVoice backup.");
+    const valid = backup.documents.every((doc) => doc && typeof doc.id === "string" && typeof doc.title === "string" && typeof doc.content === "string");
+    if (!valid) throw new Error("The backup file contains invalid document data.");
+    if (!window.confirm("Restore " + backup.documents.length + " document(s)? Your current document collection will be replaced.")) return;
+    documents = backup.documents;
+    activeDocumentId = documents[0]?.id || null;
+    if (activeDocumentId) openDocument(activeDocumentId);
+    else { documentTitleInput.value = "Untitled document"; transcriptBox.value = ""; finalTranscript = ""; updateWordCount(); }
+    persistDocuments();
+    renderDocumentList();
+    $("#backupStatus").textContent = "Backup restored successfully.";
+  } catch (error) {
+    $("#backupStatus").textContent = error.message || "Could not restore this backup file.";
+  } finally {
+    event.target.value = "";
+  }
+});
+
+documents = safeRead(STORAGE_KEY, []);
+if (!Array.isArray(documents)) documents = [];
+const settings = safeRead(SETTINGS_KEY, {});
+if (settings.language) languageSelect.value = settings.language;
+if (documents.length) openDocument(documents[0].id);
+else {
+  const first = { id: makeId(), title: "Untitled document", content: "", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  documents.push(first);
+  activeDocumentId = first.id;
+  persistDocuments();
+  openDocument(first.id);
+}
+renderDocumentList();
