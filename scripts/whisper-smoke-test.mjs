@@ -1,7 +1,7 @@
 import path from "node:path";
 import { env, pipeline } from "@huggingface/transformers";
 
-const modelId = "onnx-community/whisper-tiny";
+const modelId = "onnx-community/whisper-base";
 
 env.allowRemoteModels = true;
 env.allowLocalModels = false;
@@ -10,7 +10,7 @@ env.useFSCache = true;
 env.cacheDir = path.resolve(process.cwd(), ".cache", "whisper-ci");
 env.useWasmCache = true;
 
-console.log("Loading Whisper Tiny (q8) for a real CPU inference smoke test…");
+console.log("Loading Whisper Base (q8) for a real CPU inference smoke test…");
 const transcriber = await pipeline("automatic-speech-recognition", modelId, {
   device: "cpu",
   dtype: "q8",
