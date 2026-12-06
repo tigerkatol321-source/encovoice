@@ -9,6 +9,7 @@ const languageSelect = $("#languageSelect");
 const wordCount = $("#wordCount");
 const saveStatus = $("#saveStatus");
 const documentTitleInput = $("#documentTitle");
+
 const STORAGE_KEY = "encovoice-documents-v1";
 const THEME_KEY = "encovoice-theme-v1";
 const SETTINGS_KEY = "encovoice-settings-v1";
@@ -32,11 +33,11 @@ function safeRead(key, fallback) {
 function persistDocuments() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(documents));
-    saveStatus.textContent = "Saved locally";
+    if (saveStatus) saveStatus.textContent = "Saved locally";
     return true;
   } catch {
-    saveStatus.textContent = "Storage full — export a backup";
-    statusText.textContent = "Could not save. Your browser storage may be full.";
+    if (saveStatus) saveStatus.textContent = "Storage full — export a backup";
+    if (statusText) statusText.textContent = "Could not save. Your computer's app storage may be full.";
     return false;
   }
 }
@@ -53,12 +54,13 @@ function updateActiveDocument() {
   doc.updatedAt = new Date().toISOString();
 }
 function scheduleSave() {
-  saveStatus.textContent = "Saving…";
+  if (saveStatus) saveStatus.textContent = "Saving…";
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     updateActiveDocument();
     persistDocuments();
     renderDocumentList();
+    renderRecentDocuments();
   }, 250);
 }
 function createDocument() {
@@ -82,6 +84,7 @@ function openDocument(id) {
   updateWordCount();
   saveStatus.textContent = "Saved locally";
   renderDocumentList();
+  renderRecentDocuments();
 }
 function renderDocumentList() {
   const list = $("#documentList");
@@ -91,8 +94,7 @@ function renderDocumentList() {
   const filtered = documents.filter((doc) => (doc.title + " " + doc.content).toLowerCase().includes(query));
   list.replaceChildren();
   empty.hidden = filtered.length > 0;
-  if (filtered.length === 0 && query) empty.textContent = "No documents match your search.";
-  else empty.textContent = "No documents yet. Create a document to get started.";
+  empty.textContent = filtered.length === 0 && query ? "No documents match your search." : "No documents yet. Create a document to get started.";
   for (const doc of filtered) {
     const item = document.createElement("article");
     item.className = "document-list-item";
@@ -121,14 +123,50 @@ function renderDocumentList() {
       documents = documents.filter((entry) => entry.id !== doc.id);
       if (activeDocumentId === doc.id) {
         if (documents[0]) openDocument(documents[0].id);
-        else { activeDocumentId = null; documentTitleInput.value = "Untitled document"; transcriptBox.value = ""; finalTranscript = ""; updateWordCount(); }
+        else {
+          activeDocumentId = null;
+          documentTitleInput.value = "Untitled document";
+          transcriptBox.value = "";
+          finalTranscript = "";
+          updateWordCount();
+        }
       }
       persistDocuments();
       renderDocumentList();
+      renderRecentDocuments();
     });
     actions.append(open, remove);
     item.append(info, actions);
     list.append(item);
+  }
+}
+function renderRecentDocuments() {
+  const list = $("#recentDocuments");
+  const empty = $("#recentEmpty");
+  if (!list || !empty) return;
+  list.replaceChildren();
+  const recent = [...documents].sort((a, b) => new Date(b.updatedAt || 0) - new Date(a.updatedAt || 0)).slice(0, 4);
+  empty.hidden = recent.length > 0;
+  for (const doc of recent) {
+    const row = document.createElement("div");
+    row.className = "recent-row";
+    const icon = document.createElement("span");
+    icon.className = "recent-file-icon";
+    icon.textContent = "▤";
+    const info = document.createElement("div");
+    info.className = "recent-info";
+    const title = document.createElement("strong");
+    title.textContent = doc.title || "Untitled document";
+    const meta = document.createElement("small");
+    meta.textContent = (doc.content || "No content yet").replace(/\s+/g, " ").slice(0, 65) + " · " + new Date(doc.updatedAt || Date.now()).toLocaleDateString();
+    info.append(title, meta);
+    const open = document.createElement("button");
+    open.className = "recent-open";
+    open.type = "button";
+    open.textContent = "Open";
+    open.addEventListener("click", () => { openDocument(doc.id); showView("voice"); });
+    row.append(icon, info, open);
+    list.append(row);
   }
 }
 function showView(view) {
@@ -137,13 +175,27 @@ function showView(view) {
   if (target) target.classList.remove("hidden");
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === view));
   if (view === "documents") renderDocumentList();
+  if (view === "dashboard") renderRecentDocuments();
+}
+function navigateTo(view) {
+  if (["dashboard", "voice", "documents", "backup"].includes(view)) {
+    showView(view);
+    return;
+  }
+  const nav = document.querySelector('.nav-item[data-view="' + view + '"]');
+  const label = nav?.querySelector("span:nth-child(2)")?.textContent || "Feature";
+  $("#comingSoonTitle").textContent = label;
+  $("#comingSoonFeature").textContent = label + " is in development";
+  showView("coming-soon");
+  document.querySelectorAll(".nav-item").forEach((item) => item.classList.remove("active"));
+  nav?.classList.add("active");
 }
 function applyTheme(theme) {
   const dark = theme === "dark";
   document.documentElement.dataset.theme = dark ? "dark" : "light";
   $("#themeIcon").textContent = dark ? "☀" : "☾";
   $("#themeButton").setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0d1727" : "#f5f7fb");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0d1727" : "#f4f7fc");
 }
 currentTheme = safeRead(THEME_KEY, "light") === "dark" ? "dark" : "light";
 applyTheme(currentTheme);
@@ -167,10 +219,6 @@ async function startListening() {
     statusText.textContent = "Microphone access is unavailable. Please update Windows and restart EncoVoice.";
     return;
   }
-
-  // Ask Windows/Electron for microphone access before starting voice typing.
-  // Stop this short-lived stream immediately; the speech engine handles its
-  // own audio capture after permission has been granted.
   try {
     const permissionStream = await navigator.mediaDevices.getUserMedia({ audio: true });
     permissionStream.getTracks().forEach((track) => track.stop());
@@ -186,9 +234,8 @@ async function startListening() {
     }
     return;
   }
-
   if (!SpeechRecognition) {
-    statusText.textContent = "Microphone permission is ready. The offline Whisper speech engine is the next feature to integrate.";
+    statusText.textContent = "Microphone permission is ready. Offline Whisper speech recognition is not integrated yet.";
     return;
   }
   finalTranscript = transcriptBox.value;
@@ -225,10 +272,7 @@ async function startListening() {
   };
   try { recognition.start(); } catch { statusText.textContent = "Could not start speech recognition. Please try again."; }
 }
-recordButton.addEventListener("click", () => {
-  if (isListening) stopListening();
-  else void startListening();
-});
+recordButton.addEventListener("click", () => { if (isListening) stopListening(); else void startListening(); });
 transcriptBox.addEventListener("input", () => { finalTranscript = transcriptBox.value; updateWordCount(); scheduleSave(); });
 documentTitleInput.addEventListener("input", scheduleSave);
 languageSelect.addEventListener("change", () => {
@@ -256,19 +300,10 @@ $("#saveDocumentButton").addEventListener("click", () => {
 $("#newDocumentButton").addEventListener("click", createDocument);
 $("#documentSearch").addEventListener("input", renderDocumentList);
 
-document.querySelectorAll(".nav-item").forEach((item) => {
-  item.addEventListener("click", () => {
-    const view = item.dataset.view;
-    if (view === "voice" || view === "documents" || view === "backup") showView(view);
-    else {
-      const label = item.querySelector("span:nth-child(2)")?.textContent || "Feature";
-      $("#comingSoonTitle").textContent = label;
-      $("#comingSoonFeature").textContent = label + " is in development";
-      showView("coming-soon");
-      document.querySelectorAll(".nav-item").forEach((nav) => nav.classList.remove("active"));
-      item.classList.add("active");
-    }
-  });
+document.querySelectorAll(".nav-item").forEach((item) => item.addEventListener("click", () => navigateTo(item.dataset.view)));
+document.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => navigateTo(button.dataset.action)));
+document.querySelectorAll("[data-view]").forEach((link) => {
+  if (link.classList.contains("brand")) link.addEventListener("click", (event) => { event.preventDefault(); showView("dashboard"); });
 });
 
 function downloadFile(filename, content, type) {
@@ -306,6 +341,7 @@ $("#backupFileInput").addEventListener("change", async (event) => {
     else { documentTitleInput.value = "Untitled document"; transcriptBox.value = ""; finalTranscript = ""; updateWordCount(); }
     persistDocuments();
     renderDocumentList();
+    renderRecentDocuments();
     $("#backupStatus").textContent = "Backup restored successfully.";
   } catch (error) {
     $("#backupStatus").textContent = error.message || "Could not restore this backup file.";
@@ -327,3 +363,5 @@ else {
   openDocument(first.id);
 }
 renderDocumentList();
+renderRecentDocuments();
+showView("dashboard");
