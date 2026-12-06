@@ -202,6 +202,23 @@ function renderRecentDocuments() {
     list.append(row);
   }
 }
+window.addEventListener("encovoice-save-document", (event) => {
+  const detail = event.detail || {};
+  if (typeof detail.content !== "string" || !detail.content.trim()) return;
+  const now = new Date().toISOString();
+  documents.unshift({
+    id: makeId(),
+    title: String(detail.title || "Productivity result").slice(0, 120),
+    content: detail.content,
+    createdAt: now,
+    updatedAt: now
+  });
+  if (persistDocuments()) {
+    renderDocumentList();
+    renderRecentDocuments();
+  }
+});
+
 function showView(view) {
   document.querySelectorAll(".app-view").forEach((section) => section.classList.add("hidden"));
   const target = $("#view-" + view);
