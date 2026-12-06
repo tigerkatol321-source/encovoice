@@ -415,10 +415,20 @@ $("#backupFileInput").addEventListener("change", async (event) => {
     const valid = backup.documents.every((doc) => doc && typeof doc.id === "string" && typeof doc.title === "string" && typeof doc.content === "string");
     if (!valid) throw new Error("The backup file contains invalid document data.");
     if (!window.confirm("Restore " + backup.documents.length + " document(s)? Your current document collection will be replaced.")) return;
+    // Flush the current editor before replacing the collection.
+    clearTimeout(saveTimer);
+    updateActiveDocument();
+    persistDocuments();
+
     documents = backup.documents;
-    activeDocumentId = documents[0]?.id || null;
-    if (activeDocumentId) openDocument(activeDocumentId);
-    else { documentTitleInput.value = "Untitled document"; transcriptBox.value = ""; finalTranscript = ""; updateWordCount(); }
+    activeDocumentId = null;
+    if (documents.length) openDocument(documents[0].id);
+    else {
+      documentTitleInput.value = "Untitled document";
+      transcriptBox.value = "";
+      finalTranscript = "";
+      updateWordCount();
+    }
     persistDocuments();
     renderDocumentList();
     renderRecentDocuments();
