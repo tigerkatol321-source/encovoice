@@ -162,7 +162,15 @@ addControl("formatting", '<label class="productivity-select-label">Format <selec
 async function translateText(text, direction) {
   if (!navigator.onLine) throw new Error("Translation needs an internet connection. Your other tools work offline.");
   if (text.length > 4500) throw new Error("Please translate up to 4,500 characters at a time.");
-  const chunks = text.match(/[\s\S]{1,450}/g) || [];
+  const chunks = [];
+  let remaining = text;
+  while (remaining.length > 450) {
+    let cut = remaining.lastIndexOf(" ", 450);
+    if (cut < 150) cut = 450;
+    chunks.push(remaining.slice(0, cut));
+    remaining = remaining.slice(cut).trimStart();
+  }
+  if (remaining) chunks.push(remaining);
   const translated = [];
   for (const chunk of chunks) {
     const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(chunk) + "&langpair=" + encodeURIComponent(direction);
