@@ -11,11 +11,17 @@ EncoVoice is a Windows desktop workspace for voice typing and local documents, b
 - Automatic local saving
 - JSON backup export and restore
 
-## Important voice typing note
+## Voice typing and local Whisper
 
-The current desktop build requests microphone access and uses the browser Speech Recognition API when the runtime provides it. Speech recognition may depend on an available online speech service and an internet connection. **Offline Whisper is not integrated in this version.** Microphone permission by itself does not guarantee speech-to-text support.
+Voice Studio records audio locally and transcribes it with the multilingual Whisper Tiny model using WebAssembly. It does not use the browser's online Speech Recognition service.
 
-If the microphone is blocked, enable **Settings > Privacy & security > Microphone > Microphone access** and **Let desktop apps access your microphone** in Windows.
+- The first transcription requires an internet connection to download the Whisper model (roughly tens of megabytes; the exact size depends on model files).
+- The model is cached by the app. After the first successful download, transcription can run locally without an internet connection.
+- Choose English (Philippines) or Filipino before recording. Filipino uses Whisper's Tagalog language setting.
+- Press **Start voice typing**, speak, then press **Stop voice typing**. EncoVoice transcribes the recording after you finish.
+- Whisper Tiny is designed to run on ordinary computers, but transcription speed depends on the laptop's processor and memory. Very long recordings may take time.
+
+If microphone access is blocked, enable **Settings > Privacy & security > Microphone > Microphone access** and **Let desktop apps access your microphone** in Windows.
 
 ## Planned features
 
