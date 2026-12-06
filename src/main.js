@@ -1,4 +1,5 @@
 import "./style.css";
+import "./productivity.js";
 
 const $ = (selector) => document.querySelector(selector);
 const transcriptBox = $("#transcript");
@@ -210,17 +211,8 @@ function showView(view) {
   if (view === "dashboard") renderRecentDocuments();
 }
 function navigateTo(view) {
-  if (["dashboard", "voice", "documents", "backup"].includes(view)) {
-    showView(view);
-    return;
-  }
-  const nav = document.querySelector('.nav-item[data-view="' + view + '"]');
-  const label = nav?.querySelector("span:nth-child(2)")?.textContent || "Feature";
-  $("#comingSoonTitle").textContent = label;
-  $("#comingSoonFeature").textContent = label + " is in development";
-  showView("coming-soon");
-  document.querySelectorAll(".nav-item").forEach((item) => item.classList.remove("active"));
-  nav?.classList.add("active");
+  const availableViews = ["dashboard", "voice", "documents", "backup", "translation", "writing", "summary", "lecture", "meeting", "formatting"];
+  if (availableViews.includes(view)) showView(view);
 }
 function applyTheme(theme) {
   const dark = theme === "dark";
