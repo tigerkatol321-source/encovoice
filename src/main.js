@@ -265,7 +265,6 @@ async function startListening() {
   recognition.interimResults = true;
 
   recognition.onstart = () => {
-    recognitionRestartCount = 0;
     setListening(true);
   };
 
