@@ -15,7 +15,7 @@ EncoVoice is a Windows desktop workspace for voice typing and local documents, b
 
 Voice Studio records audio locally and transcribes it with the multilingual Whisper Base model using WebAssembly. It does not use the browser's online Speech Recognition service.
 
-- The first transcription requires an internet connection to download the Whisper model (roughly tens of megabytes; the exact size depends on model files).
+- The first transcription requires an internet connection to download the Whisper model (larger than the Tiny model; exact size depends on the model files).
 - The model is cached by the app. After the first successful download, transcription can run locally without an internet connection.
 - Choose English (Philippines) or Filipino before recording. Filipino uses Whisper's Tagalog language setting.
 - Press **Start voice typing**, speak, then press **Stop voice typing**. EncoVoice transcribes the recording after you finish.
@@ -23,9 +23,16 @@ Voice Studio records audio locally and transcribes it with the multilingual Whis
 
 If microphone access is blocked, enable **Settings > Privacy & security > Microphone > Microphone access** and **Let desktop apps access your microphone** in Windows.
 
-## Planned features
+## Productivity tools
 
-Translation, writing assistance, smart summaries, lecture notes, meeting notes, and advanced document formatting are not implemented yet. They are shown as planned items in the interface.
+- Translation uses the free MyMemory online service. Text entered in Translation is sent to that third-party service when you press Translate; do not submit private or sensitive text.
+- Writing Assistant performs local text cleanup and selected wording changes. It is not a full AI writer or a complete grammar checker.
+- Smart Summary creates an extractive summary from the source text.
+- Lecture Notes organizes lesson text into main ideas, terms, and review questions.
+- Meeting Notes separates discussion points, likely decisions, and follow-up items. Review the result for accuracy.
+- Document Formatting cleans paragraphs and can create bullet lists, numbered outlines, or a title section.
+
+All tools except Translation process text locally. Their outputs should be reviewed before use.
 
 ## Local documents and backups
 
