@@ -1,8 +1,15 @@
 const { app, BrowserWindow, session } = require("electron");
 const path = require("node:path");
 
+let mainWindow = null;
+
+function isEncoVoiceWindow(webContents) {
+  return Boolean(mainWindow && !mainWindow.isDestroyed() &&
+    webContents && webContents === mainWindow.webContents);
+}
+
 function createWindow() {
-  const window = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1180,
     height: 820,
     minWidth: 760,
@@ -17,17 +24,29 @@ function createWindow() {
     }
   });
 
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+
   if (app.isPackaged) {
-    window.loadFile(path.join(__dirname, "../dist/index.html"));
+    mainWindow.loadFile(path.join(__dirname, "../dist/index.html"));
   } else {
-    window.loadURL("http://127.0.0.1:5173");
+    mainWindow.loadURL("http://127.0.0.1:5173");
   }
 }
 
 app.whenReady().then(() => {
-  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
-    callback(permission === "media");
+  // Allow microphone media requests only from EncoVoice's own window.
+  // Windows privacy settings still control whether the operating system
+  // permits desktop apps to use the microphone.
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    callback(isEncoVoiceWindow(webContents) && permission === "media");
   });
+
+  session.defaultSession.setPermissionCheckHandler((webContents, permission) => {
+    return isEncoVoiceWindow(webContents) && permission === "media";
+  });
+
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
