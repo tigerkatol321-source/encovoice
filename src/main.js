@@ -213,7 +213,8 @@ window.addEventListener("encovoice-save-document", (event) => {
     createdAt: now,
     updatedAt: now
   });
-  if (persistDocuments()) {
+  detail.saved = persistDocuments();
+  if (detail.saved) {
     renderDocumentList();
     renderRecentDocuments();
   }
