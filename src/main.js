@@ -340,23 +340,34 @@ function getWhisperWorker() {
   return whisperWorker;
 }
 
-function convertToMono16k(audioBuffer) {
-  const sourceRate = audioBuffer.sampleRate;
+async function convertToMono16k(audioBuffer) {
   const targetRate = 16000;
-  const outputLength = Math.max(1, Math.ceil(audioBuffer.length * targetRate / sourceRate));
+  const outputLength = Math.max(1, Math.ceil(audioBuffer.duration * targetRate));
+
+  // Let Chromium's audio engine perform proper channel mixing and sample-rate
+  // conversion instead of simple interpolation (which can add aliasing).
+  if (window.OfflineAudioContext || window.webkitOfflineAudioContext) {
+    const OfflineContext = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const offline = new OfflineContext(1, outputLength, targetRate);
+    const source = offline.createBufferSource();
+    source.buffer = audioBuffer;
+    source.connect(offline.destination);
+    source.start(0);
+    const rendered = await offline.startRendering();
+    return new Float32Array(rendered.getChannelData(0));
+  }
+
+  // Compatibility fallback for runtimes without OfflineAudioContext.
+  const sourceRate = audioBuffer.sampleRate;
   const output = new Float32Array(outputLength);
   const channels = Array.from({ length: audioBuffer.numberOfChannels }, (_, index) => audioBuffer.getChannelData(index));
-
   for (let i = 0; i < outputLength; i += 1) {
     const sourcePosition = i * sourceRate / targetRate;
-    const left = Math.floor(sourcePosition);
+    const left = Math.min(Math.floor(sourcePosition), audioBuffer.length - 1);
     const right = Math.min(left + 1, audioBuffer.length - 1);
     const fraction = sourcePosition - left;
     let sample = 0;
-    for (const channel of channels) {
-      const interpolated = channel[left] + (channel[right] - channel[left]) * fraction;
-      sample += interpolated;
-    }
+    for (const channel of channels) sample += channel[left] + (channel[right] - channel[left]) * fraction;
     output[i] = sample / channels.length;
   }
   return output;
@@ -397,7 +408,7 @@ async function transcribeRecording(blob, language) {
     const decoded = await audioContext.decodeAudioData(await blob.arrayBuffer());
     if (!decoded.length || decoded.duration < 0.25) throw new Error("No usable speech audio was found in the recording.");
 
-    const audio = convertToMono16k(decoded);
+    const audio = await convertToMono16k(decoded);
     await audioContext.close();
     audioContext = null;
 
@@ -459,15 +470,29 @@ async function startListening() {
 
     recordedChunks = [];
     recordingLanguage = languageSelect.value;
+    let recordingFailed = false;
     const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported?.(type));
     mediaRecorder = mimeType ? new MediaRecorder(recordingStream, { mimeType }) : new MediaRecorder(recordingStream);
+
+    recordingStream.getAudioTracks().forEach((track) => {
+      track.addEventListener("ended", () => {
+        if (isListening && mediaRecorder && mediaRecorder.state !== "inactive") {
+          statusText.textContent = "The microphone connection ended. Finishing the captured audio…";
+          try { mediaRecorder.stop(); } catch { /* The recorder may already be stopping. */ }
+        }
+      }, { once: true });
+    });
 
     mediaRecorder.addEventListener("dataavailable", (event) => {
       if (event.data && event.data.size > 0) recordedChunks.push(event.data);
     });
 
     mediaRecorder.addEventListener("error", (event) => {
+      recordingFailed = true;
       statusText.textContent = "Microphone recording failed: " + (event.error?.message || "Check the Windows input device.");
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch { /* Continue with cleanup below. */ }
+      }
       recordingStream?.getTracks().forEach((track) => track.stop());
       recordingStream = null;
       isStarting = false;
@@ -482,6 +507,10 @@ async function startListening() {
       recordingStream = null;
       mediaRecorder = null;
       setListening(false);
+      if (recordingFailed) {
+        statusText.textContent = "The recording failed and was not sent for transcription. Check your microphone and try again.";
+        return;
+      }
       void transcribeRecording(completedBlob, recordingLanguage);
     }, { once: true });
 
