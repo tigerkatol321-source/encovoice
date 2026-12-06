@@ -182,7 +182,7 @@ async function translateText(text, direction) {
     }
     translated.push(data.responseData.translatedText);
   }
-  return translated.join("");
+  return translated.join(" ");
 }
 
 async function runTool(key) {
@@ -252,7 +252,8 @@ for (const key of Object.keys(tools)) {
     const value = $(key + "-output").value.trim();
     if (!value) { $(key + "-status").textContent = "Create a result before saving it."; return; }
     const title = tools[key].title + " — " + new Date().toLocaleDateString();
-    window.dispatchEvent(new CustomEvent("encovoice-save-document", { detail: { title, content: value } }));
-    $(key + "-status").textContent = "Sent to Documents for local saving.";
+    const detail = { title, content: value, saved: false };
+    window.dispatchEvent(new CustomEvent("encovoice-save-document", { detail }));
+    $(key + "-status").textContent = detail.saved ? "Saved to Documents on this computer." : "Could not save the document. Check available storage.";
   });
 }
