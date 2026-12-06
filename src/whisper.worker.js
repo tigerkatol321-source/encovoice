@@ -22,7 +22,7 @@ async function getTranscriber() {
   if (!transcriberPromise) {
     transcriberPromise = pipeline(
       "automatic-speech-recognition",
-      "onnx-community/whisper-tiny",
+      "onnx-community/whisper-base",
       {
         device: "wasm",
         dtype: "q8",
@@ -49,8 +49,8 @@ self.addEventListener("message", async (event) => {
     const result = await transcriber(audio, {
       language: language === "fil-PH" ? "tagalog" : "english",
       task: "transcribe",
-      chunk_length_s: 30,
-      stride_length_s: 5
+      chunk_length_s: 20,
+      stride_length_s: 4
     });
 
     self.postMessage({ type: "result", id, text: (result?.text || "").trim() });
