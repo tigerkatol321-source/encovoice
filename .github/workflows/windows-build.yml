@@ -21,8 +21,14 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Check Electron main-process syntax
-        run: node --check electron/main.cjs
+      - name: Check JavaScript syntax
+        run: |
+          node --check electron/main.cjs
+          node --check src/main.js
+          node --check src/whisper.worker.js
+          node --check scripts/whisper-smoke-test.mjs
+      - name: Test Whisper model inference
+        run: npm run test:whisper
       - name: Build Windows installer
         run: npm run dist:win
       - name: Upload installer
