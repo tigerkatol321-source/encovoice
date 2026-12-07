@@ -12,7 +12,7 @@ The installer is larger because it contains the speech model. Allow the installa
 
 - Professional dashboard with light and dark themes
 - Voice Studio with English (Philippines), Filipino, and mixed-language auto-detection
-- Whisper Small multilingual speech recognition with careful decoding
+- Whisper Small multilingual speech recognition with enhanced beam-search decoding and speech-focused audio preprocessing
 - Editable transcript area and word count
 - Local document creation, editing, search, and deletion
 - Automatic local saving
@@ -23,7 +23,7 @@ The installer is larger because it contains the speech model. Allow the installa
 
 ## Voice typing
 
-Voice recordings are processed locally by Whisper Small. The Windows installer includes the model and the ONNX Runtime WebAssembly runtime so the speech engine can work without downloading model files on first launch. Choose English, Filipino, or mixed-language auto-detection. Filipino is mapped to Whisper's Tagalog language setting. Review names, numbers, and technical terms because no speech recognizer is perfect.
+Voice recordings are processed locally by Whisper Small. The Windows installer includes the model and the ONNX Runtime WebAssembly runtime so the speech engine can work without downloading model files on first launch. Choose English, Filipino, or mixed-language auto-detection. Filipino is mapped to Whisper's Tagalog language setting. EncoVoice uses an 8-beam decoding pass with fallback temperatures, light low-frequency rumble filtering, mono 16 kHz resampling, and level normalization. This prioritizes transcript quality over speed, so processing may take longer. Review names, numbers, accents, and technical terms because no speech recognizer is perfect. For best results, use a close microphone in a quiet room and select the spoken language; choose mixed-language auto-detection for English-Filipino code-switching.
 
 For microphone access, Windows privacy settings must allow desktop apps to use the microphone. EncoVoice requests audio access for its own application window.
 
