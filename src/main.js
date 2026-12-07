@@ -1,5 +1,6 @@
 import "./style.css";
 import "./productivity.js";
+import "./advanced.js";
 
 const $ = (selector) => document.querySelector(selector);
 const transcriptBox = $("#transcript");
@@ -210,6 +211,7 @@ window.addEventListener("encovoice-save-document", (event) => {
     id: makeId(),
     title: String(detail.title || "Productivity result").slice(0, 120),
     content: detail.content,
+    folder: String(detail.folder || "General").slice(0, 40),
     createdAt: now,
     updatedAt: now
   });
@@ -229,7 +231,7 @@ function showView(view) {
   if (view === "dashboard") renderRecentDocuments();
 }
 function navigateTo(view) {
-  const availableViews = ["dashboard", "voice", "documents", "backup", "translation", "writing", "summary", "lecture", "meeting", "formatting", "grammar"];
+  const availableViews = ["dashboard", "voice", "documents", "backup", "translation", "writing", "summary", "lecture", "meeting", "formatting", "grammar", "toolkit"];
   if (availableViews.includes(view)) showView(view);
 }
 function applyTheme(theme) {
@@ -443,7 +445,7 @@ async function transcribeRecording(blob, language) {
     await audioContext.close();
     audioContext = null;
 
-    statusText.textContent = "Starting local Whisper transcription. The first use downloads the model; later recordings can work offline.";
+    statusText.textContent = "Starting local Whisper transcription using the included model…";
     const text = await transcribeWithWhisper(audio, language);
     if (!text) {
       statusText.textContent = "Whisper did not detect clear speech. Check the microphone level and try speaking a little closer to it.";
@@ -458,7 +460,7 @@ async function transcribeRecording(blob, language) {
     statusText.textContent = "Transcription complete. Your text was created locally and saved on this computer.";
   } catch (error) {
     const detail = error?.message || "Unknown transcription error.";
-    statusText.textContent = "Local Whisper could not transcribe this recording: " + detail + " Check your internet connection for the first model download, then try again.";
+    statusText.textContent = "Local Whisper could not transcribe this recording: " + detail + " Check the bundled model files and try again.";
   } finally {
     if (audioContext) {
       try { await audioContext.close(); } catch { /* Audio context may already be closed. */ }
