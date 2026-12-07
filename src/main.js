@@ -436,7 +436,12 @@ async function convertToMono16k(audioBuffer) {
     const offline = new OfflineContext(1, outputLength, targetRate);
     const source = offline.createBufferSource();
     source.buffer = audioBuffer;
-    source.connect(offline.destination);
+    const speechHighPass = offline.createBiquadFilter();
+    speechHighPass.type = "highpass";
+    speechHighPass.frequency.value = 75;
+    speechHighPass.Q.value = 0.707;
+    source.connect(speechHighPass);
+    speechHighPass.connect(offline.destination);
     source.start(0);
     const rendered = await offline.startRendering();
     return new Float32Array(rendered.getChannelData(0));
@@ -493,7 +498,16 @@ async function transcribeRecording(blob, language) {
     const decoded = await audioContext.decodeAudioData(await blob.arrayBuffer());
     if (!decoded.length || decoded.duration < 0.25) throw new Error("No usable speech audio was found in the recording.");
 
-    const audio = normalizeSpeechAudio(await convertToMono16k(decoded));
+    const mono16k = await convertToMono16k(decoded);
+    let inputEnergy = 0;
+    let inputPeak = 0;
+    for (let i = 0; i < mono16k.length; i += 1) {
+      const sample = mono16k[i];
+      inputEnergy += sample * sample;
+      inputPeak = Math.max(inputPeak, Math.abs(sample));
+    }
+    const inputRms = Math.sqrt(inputEnergy / Math.max(mono16k.length, 1));
+    const audio = normalizeSpeechAudio(mono16k);
     await audioContext.close();
     audioContext = null;
 
@@ -509,7 +523,11 @@ async function transcribeRecording(blob, language) {
     finalTranscript = transcriptBox.value;
     updateWordCount();
     scheduleSave();
-    statusText.textContent = "Transcription complete. Your text was created locally and saved on this computer.";
+    statusText.textContent = inputRms < 0.004
+      ? "Transcription complete, but the microphone input was very quiet. Move closer to the microphone or raise the Windows input level for better accuracy."
+      : inputPeak > 0.995
+        ? "Transcription complete, but the recording may be clipping. Lower the microphone input level for clearer results."
+        : "Transcription complete using high-accuracy local Whisper decoding. Your text was saved on this computer.";
   } catch (error) {
     const detail = error?.message || "Unknown transcription error.";
     statusText.textContent = "Local Whisper could not transcribe this recording: " + detail + " Check the bundled model files and try again.";
@@ -557,7 +575,7 @@ async function startListening() {
     recordingLanguage = languageSelect.value;
     let recordingFailed = false;
     const mimeType = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((type) => MediaRecorder.isTypeSupported?.(type));
-    const recorderOptions = { audioBitsPerSecond: 160000 };
+    const recorderOptions = { audioBitsPerSecond: 192000 };
     if (mimeType) recorderOptions.mimeType = mimeType;
     mediaRecorder = new MediaRecorder(recordingStream, recorderOptions);
 
