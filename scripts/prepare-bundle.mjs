@@ -31,26 +31,44 @@ function findFiles(directory, predicate, results = [], visited = new Set()) {
 }
 
 function copyRuntimeAssets() {
-  const packageRoots = [
-    path.join(projectRoot, "node_modules", "@huggingface", "transformers", "dist"),
-    path.join(projectRoot, "node_modules", "onnxruntime-web", "dist"),
-    path.join(projectRoot, "node_modules", "@huggingface", "transformers", "node_modules", "onnxruntime-web", "dist")
-  ];
+  const nodeModules = path.join(projectRoot, "node_modules");
   fs.rmSync(onnxOutput, { recursive: true, force: true });
   fs.mkdirSync(onnxOutput, { recursive: true });
 
-  const assets = packageRoots.flatMap(root =>
-    findFiles(root, name => /\\.wasm$|\\.mjs$/i.test(name))
+  // Resolve runtime assets from the actual installed dependency tree.
+  // npm may hoist or nest onnxruntime-web differently across lockfile versions.
+  const assets = findFiles(nodeModules, name =>
+    /^(?:ort|onnxruntime)[^/]*\\.(?:wasm|mjs)$/i.test(name)
   );
-  if (!assets.some(file => file.endsWith(".wasm")) || !assets.some(file => file.endsWith(".mjs"))) {
-    throw new Error("Could not find both ONNX Runtime WebAssembly and JavaScript runtime files in installed dependencies.");
+
+  const wasmAssets = assets.filter(file => file.endsWith(".wasm"));
+  const jsAssets = assets.filter(file => file.endsWith(".mjs"));
+  if (!wasmAssets.length || !jsAssets.length) {
+    const runtimePackages = findFiles(nodeModules, name =>
+      name === "package.json"
+    ).filter(file => {
+      try {
+        const pkg = JSON.parse(fs.readFileSync(file, "utf8"));
+        return pkg.name === "onnxruntime-web" || pkg.name === "@huggingface/transformers";
+      } catch { return false; }
+    }).map(file => path.dirname(file));
+
+    throw new Error(
+      "ONNX Runtime browser assets were not found. " +
+      "Detected runtime package folders: " +
+      (runtimePackages.join("; ") || "(none)") +
+      ". Expected ort*.wasm and ort*.mjs files inside node_modules."
+    );
   }
 
   for (const source of assets) {
     const destination = path.join(onnxOutput, path.basename(source));
     if (!fs.existsSync(destination)) fs.copyFileSync(source, destination);
   }
-  console.log("Bundled " + fs.readdirSync(onnxOutput).length + " ONNX runtime files.");
+  console.log(
+    "Bundled ONNX runtime assets: " + wasmAssets.length +
+    " WebAssembly file(s), " + jsAssets.length + " JavaScript module(s)."
+  );
 }
 
 function copyWhisperModel() {
