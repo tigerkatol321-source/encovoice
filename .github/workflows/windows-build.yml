@@ -34,6 +34,7 @@ jobs:
           node --check electron/main.cjs
           Get-Content -Raw -Path src/main.js | node --input-type=module --check
           Get-Content -Raw -Path src/whisper.worker.js | node --input-type=module --check
+          Get-Content -Raw -Path src/advanced.js | node --input-type=module --check
           node --check scripts/whisper-smoke-test.mjs
           node --check scripts/prepare-bundle.mjs
       - name: Build self-contained Windows installer
