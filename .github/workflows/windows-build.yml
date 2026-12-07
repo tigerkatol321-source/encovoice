@@ -21,6 +21,13 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Inspect installed ONNX Runtime files
+        shell: pwsh
+        run: |
+          Write-Host "ONNX-related files found in node_modules:"
+          Get-ChildItem node_modules -Recurse -File | Where-Object { $_.Name -match '^(ort|onnxruntime)' } | Select-Object -First 150 -ExpandProperty FullName
+          Write-Host "Runtime package metadata:"
+          Get-ChildItem node_modules -Recurse -Filter package.json -File | Where-Object { $_.FullName -match 'onnxruntime|transformers' } | ForEach-Object { Write-Host $_.FullName; (Get-Content $_.FullName -Raw | ConvertFrom-Json).name }
       - name: Check JavaScript syntax
         shell: pwsh
         run: |
