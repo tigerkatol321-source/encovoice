@@ -1,3 +1,4 @@
+import { Document, Packer, Paragraph, TextRun } from "docx";
 import "./advanced.css";
 
 const $ = (id) => document.getElementById(id);
@@ -49,8 +50,8 @@ if (root && nav) {
         </section>
         <section class="panel-card toolkit-card">
           <h2>Export and print</h2><p class="muted-small">Export the text currently in Voice Studio or print it to PDF using Windows.</p>
-          <div class="toolkit-actions"><button class="primary-button" id="exportTxtButton" type="button">Export TXT</button><button class="secondary-button" id="exportPdfButton" type="button">Print / Save PDF</button></div>
-          <p class="productivity-privacy">For PDF, choose “Microsoft Print to PDF” or “Save as PDF” in the print dialog. DOCX export is not included in this toolkit version.</p>
+          <div class="toolkit-actions"><button class="primary-button" id="exportTxtButton" type="button">Export TXT</button><button class="secondary-button" id="exportDocxButton" type="button">Export DOCX</button><button class="secondary-button" id="exportPdfButton" type="button">Print / Save PDF</button></div>
+          <p class="productivity-privacy">DOCX and TXT are downloaded directly. For PDF, choose “Microsoft Print to PDF” or “Save as PDF” in the print dialog.</p>
         </section>
         <section class="panel-card toolkit-card">
           <h2>Keyboard shortcuts</h2><p class="muted-small">Quick actions while working in EncoVoice.</p>
@@ -237,6 +238,22 @@ $("exportTxtButton")?.addEventListener("click", () => {
   const title = ($("documentTitle")?.value || "EncoVoice-document").replace(/[^a-z0-9-_ ]/gi, "").trim().replace(/\s+/g, "-");
   download((title || "EncoVoice-document") + ".txt", text, "text/plain;charset=utf-8");
 });
+
+$("exportDocxButton")?.addEventListener("click", async () => {
+  const text = activeText();
+  if (!text.trim()) { alert("There is no Voice Studio text to export."); return; }
+  const title = $("documentTitle")?.value || "EncoVoice document";
+  const paragraphs = text.split(/\\r?\\n/).map(line => new Paragraph({ children: [new TextRun(line || " ")] }));
+  const file = new Document({ sections: [{ properties: {}, children: [new Paragraph({ text: title, heading: "Title" }), ...paragraphs] }] });
+  try {
+    const blob = await Packer.toBlob(file);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = (title.replace(/[^a-z0-9-_ ]/gi, "").trim() || "EncoVoice-document") + ".docx";
+    document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+  } catch (error) { alert("Could not create the DOCX file: " + (error.message || "Unknown error")); }
+});
+
 $("exportPdfButton")?.addEventListener("click", () => {
   const text = activeText(); if (!text.trim()) { alert("There is no Voice Studio text to print."); return; }
   const title = $("documentTitle")?.value || "EncoVoice document";
