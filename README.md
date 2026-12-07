@@ -2,61 +2,54 @@
 
 EncoVoice is a Windows desktop workspace for voice typing and local documents, built with Electron and Vite.
 
-## Available in the current build
+## Windows installer
+
+The Windows installer is designed to include the EncoVoice app, its production dependencies, the Whisper Small q8 speech model, and the ONNX Runtime WebAssembly files. Once this bundled build is installed, first-time speech recognition should not need a model download or internet connection. Translation and Grammar Corrector still use their disclosed online services.
+
+The installer is larger because it contains the speech model. Allow the installation to finish before opening EncoVoice. The included model is loaded locally by the app.
+
+## Features
 
 - Professional dashboard with light and dark themes
-- Voice Studio with English (Philippines) and Filipino language choices
+- Voice Studio with English (Philippines), Filipino, and mixed-language auto-detection
+- Whisper Small multilingual speech recognition with careful decoding
 - Editable transcript area and word count
 - Local document creation, editing, search, and deletion
 - Automatic local saving
 - JSON backup export and restore
+- Translation using the MyMemory online service
+- Writing Assistant, Smart Summary, Lecture Notes, Meeting Notes, and Document Formatting
+- Grammar Corrector using the LanguageTool online service for US and UK English
 
-## Voice typing and local Whisper
+## Voice typing
 
-Voice Studio records audio locally and transcribes it with the multilingual Whisper Base model using WebAssembly. It does not use the browser's online Speech Recognition service.
+Voice recordings are processed locally by Whisper Small. The Windows installer includes the model and the ONNX Runtime WebAssembly runtime so the speech engine can work without downloading model files on first launch. Choose English, Filipino, or mixed-language auto-detection. Filipino is mapped to Whisper's Tagalog language setting. Review names, numbers, and technical terms because no speech recognizer is perfect.
 
-- The first transcription requires an internet connection to download the Whisper model (larger than the Tiny model; exact size depends on the model files).
-- The model is cached by the app. After the first successful download, transcription can run locally without an internet connection.
-- Choose English (Philippines) or Filipino before recording. Filipino uses Whisper's Tagalog language setting.
-- Press **Start voice typing**, speak, then press **Stop voice typing**. EncoVoice transcribes the recording after you finish.
-- Whisper Base is more accurate than Tiny in many cases, but it needs more memory and processing time. EncoVoice converts recordings to mono 16 kHz audio and normalizes quiet input before transcription. Clear speech and a suitable microphone still matter; review names and technical terms.
+For microphone access, Windows privacy settings must allow desktop apps to use the microphone. EncoVoice requests audio access for its own application window.
 
-If microphone access is blocked, enable **Settings > Privacy & security > Microphone > Microphone access** and **Let desktop apps access your microphone** in Windows.
+## Online features and privacy
 
-## Productivity tools
+- Translation sends the text you submit to the MyMemory online translation service.
+- Grammar Corrector sends English text you submit to the LanguageTool online service.
+- Voice transcription, document storage, summaries, lecture notes, meeting notes, formatting, and writing cleanup run locally in the app.
+- Documents are stored locally on this computer. They are not synced to a cloud account. Export a JSON backup regularly.
 
-- Translation uses the free MyMemory online service. Text entered in Translation is sent to that third-party service when you press Translate; do not submit private or sensitive text.
-- Writing Assistant performs local text cleanup and selected wording changes. It is not a full AI writer or a complete grammar checker.
-- Smart Summary creates an extractive summary from the source text.
-- Lecture Notes organizes lesson text into main ideas, terms, and review questions.
-- Meeting Notes separates discussion points, likely decisions, and follow-up items. Review the result for accuracy.
-- Document Formatting cleans paragraphs and can create bullet lists, numbered outlines, or a title section.
+## Build from source
 
-All tools except Translation process text locally. Their outputs should be reviewed before use.
+Install Node.js 22 LTS, then run:
 
-## Local documents and backups
+```bash
+npm install
+npm run dev
+```
 
-Documents are stored locally in the app's browser storage on this computer. EncoVoice does not currently sync documents to a cloud account. Export a JSON backup regularly and keep a copy somewhere safe. Restoring a backup replaces the current document collection.
-
-## Beginner setup
-
-1. Install Node.js 22 LTS or a compatible current LTS release.
-2. Download or clone this repository.
-3. Open a terminal in the project folder.
-4. Run `npm install`.
-5. Run `npm run dev` to launch the desktop development app.
-
-## Build a Windows installer
-
-Run:
+To build the self-contained Windows installer, run:
 
 ```bash
 npm install
 npm run dist:win
 ```
 
-The installer is created in the `release` folder. GitHub Actions also builds the Windows installer on pushes to the `main` branch and uploads it as a workflow artifact.
+This downloads the model during the build, copies the model and runtime into the installer, and creates the installer in `release`. The installed application itself does not need Node.js or StackBlitz.
 
-## Security
-
-Never commit API keys, passwords, cloud credentials, or private user data to this public repository.
+GitHub Actions builds and uploads the installer on pushes to `main`.
