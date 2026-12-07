@@ -1,13 +1,15 @@
 import { env, pipeline } from "@huggingface/transformers";
 
-// Whisper runs locally in this worker using WebAssembly. Model files are
-// downloaded once from Hugging Face and kept in the browser's persistent cache.
-// Whisper Small is larger/slower than Base, but generally gives better
-// recognition quality for multilingual speech.
-env.allowRemoteModels = true;
-env.allowLocalModels = false;
-env.useBrowserCache = true;
-env.useWasmCache = true;
+// The Windows installer includes the model and ONNX Runtime files. In the
+// packaged app, load everything from its app:// origin with no network need.
+// Vite development mode keeps remote fallback enabled for local testing.
+const packagedApp = globalThis.location?.protocol === "app:";
+env.allowLocalModels = true;
+env.allowRemoteModels = !packagedApp;
+env.localModelPath = new URL("../models/", import.meta.url).href;
+env.backends.onnx.wasm.wasmPaths = new URL("../onnx/", import.meta.url).href;
+env.useBrowserCache = !packagedApp;
+env.useWasmCache = !packagedApp;
 
 const MODEL_ID = "onnx-community/whisper-small";
 let transcriberPromise = null;
@@ -45,28 +47,21 @@ self.addEventListener("message", async (event) => {
 
   const { id, audio, language } = message;
   try {
-    self.postMessage({ type: "status", id, message: "Loading the higher-accuracy Whisper Small model…" });
+    self.postMessage({ type: "status", id, message: "Preparing EncoVoice's included speech model…" });
     const transcriber = await getTranscriber();
-    self.postMessage({ type: "status", id, message: "Carefully transcribing your recording on this computer…" });
+    self.postMessage({ type: "status", id, message: "Transcribing locally on this computer…" });
 
     const transcriptionOptions = {
       task: "transcribe",
-      // Whisper's native audio window is 30 seconds. A full window with
-      // overlap gives the decoder more context around chunk boundaries.
       chunk_length_s: 30,
       stride_length_s: 5,
-      // Beam search improves decoding consistency at the cost of speed.
       num_beams: 5,
-      // Whisper long-form options help maintain context and reject
-      // low-confidence hallucinations in silent/noisy sections.
       condition_on_prev_tokens: true,
       compression_ratio_threshold: 2.4,
       logprob_threshold: -1.0,
       no_speech_threshold: 0.6
     };
 
-    // Explicit language selection is more reliable when the speaker uses
-    // one language. Auto mode is available for naturally mixed speech.
     if (language !== "auto") {
       transcriptionOptions.language = language === "fil-PH" ? "tagalog" : "english";
     }
@@ -78,7 +73,7 @@ self.addEventListener("message", async (event) => {
     self.postMessage({
       type: "error",
       id,
-      message: error?.message || "Whisper could not process this recording."
+      message: error?.message || "The included Whisper model could not process this recording."
     });
   }
 });
