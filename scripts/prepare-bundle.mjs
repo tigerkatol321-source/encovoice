@@ -4,15 +4,27 @@ import { fileURLToPath } from "node:url";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const cacheRoot = path.join(projectRoot, ".cache", "whisper-ci");
-const modelCache = path.join(cacheRoot, "models--onnx-community--whisper-small", "snapshots");
 const modelOutput = path.join(projectRoot, "public", "models", "onnx-community", "whisper-small");
 const onnxOutput = path.join(projectRoot, "public", "onnx");
 
-function findFiles(directory, predicate, results = []) {
+function findFiles(directory, predicate, results = [], visited = new Set()) {
   if (!fs.existsSync(directory)) return results;
+  let realDirectory;
+  try {
+    realDirectory = fs.realpathSync(directory);
+    if (visited.has(realDirectory)) return results;
+    visited.add(realDirectory);
+  } catch {
+    return results;
+  }
+
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) findFiles(fullPath, predicate, results);
+    let isDirectory = entry.isDirectory();
+    if (entry.isSymbolicLink()) {
+      try { isDirectory = fs.statSync(fullPath).isDirectory(); } catch { continue; }
+    }
+    if (isDirectory) findFiles(fullPath, predicate, results, visited);
     else if (predicate(entry.name, fullPath)) results.push(fullPath);
   }
   return results;
@@ -28,7 +40,7 @@ function copyRuntimeAssets() {
   fs.mkdirSync(onnxOutput, { recursive: true });
 
   const assets = packageRoots.flatMap(root =>
-    findFiles(root, name => /\.wasm$|\.mjs$/i.test(name))
+    findFiles(root, name => /\\.wasm$|\\.mjs$/i.test(name))
   );
   if (!assets.some(file => file.endsWith(".wasm")) || !assets.some(file => file.endsWith(".mjs"))) {
     throw new Error("Could not find both ONNX Runtime WebAssembly and JavaScript runtime files in installed dependencies.");
@@ -42,19 +54,22 @@ function copyRuntimeAssets() {
 }
 
 function copyWhisperModel() {
-  if (!fs.existsSync(modelCache)) {
-    throw new Error("Whisper Small model cache is missing. Run npm run test:whisper first.");
+  if (!fs.existsSync(cacheRoot)) {
+    throw new Error("Whisper model cache folder was not created: " + cacheRoot);
   }
-  const snapshots = fs.readdirSync(modelCache, { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .map(entry => path.join(modelCache, entry.name));
-  const snapshot = snapshots.find(directory =>
-    fs.existsSync(path.join(directory, "config.json")) &&
+
+  // Transformers.js versions can use different Hugging Face cache layouts.
+  // Search the configured cache recursively instead of assuming one layout.
+  const configs = findFiles(cacheRoot, name => name === "config.json");
+  const snapshot = configs.map(file => path.dirname(file)).find(directory =>
     fs.existsSync(path.join(directory, "tokenizer.json")) &&
     findFiles(directory, name => name.endsWith(".onnx")).length > 0
   );
+
   if (!snapshot) {
-    throw new Error("A complete Whisper Small model snapshot was not found in the build cache.");
+    const visible = fs.readdirSync(cacheRoot).slice(0, 20).join(", ");
+    throw new Error("A complete Whisper Small model was not found under " + cacheRoot +
+      ". Cache entries found: " + (visible || "(empty)"));
   }
 
   fs.rmSync(modelOutput, { recursive: true, force: true });
@@ -65,7 +80,7 @@ function copyWhisperModel() {
   if (!modelFiles.some(file => file.endsWith(".onnx"))) {
     throw new Error("Whisper model copy is missing its ONNX weights.");
   }
-  console.log("Bundled Whisper Small model (" + modelFiles.length + " files).");
+  console.log("Bundled Whisper Small model from " + snapshot + " (" + modelFiles.length + " files).");
 }
 
 copyWhisperModel();
