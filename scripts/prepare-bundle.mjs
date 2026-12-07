@@ -21,7 +21,8 @@ function findFiles(directory, predicate, results = []) {
 function copyRuntimeAssets() {
   const packageRoots = [
     path.join(projectRoot, "node_modules", "@huggingface", "transformers", "dist"),
-    path.join(projectRoot, "node_modules", "onnxruntime-web", "dist")
+    path.join(projectRoot, "node_modules", "onnxruntime-web", "dist"),
+    path.join(projectRoot, "node_modules", "@huggingface", "transformers", "node_modules", "onnxruntime-web", "dist")
   ];
   fs.rmSync(onnxOutput, { recursive: true, force: true });
   fs.mkdirSync(onnxOutput, { recursive: true });
@@ -29,8 +30,8 @@ function copyRuntimeAssets() {
   const assets = packageRoots.flatMap(root =>
     findFiles(root, name => /\.wasm$|\.mjs$/i.test(name))
   );
-  if (!assets.some(file => file.endsWith(".wasm"))) {
-    throw new Error("Could not find ONNX Runtime WebAssembly files in installed dependencies.");
+  if (!assets.some(file => file.endsWith(".wasm")) || !assets.some(file => file.endsWith(".mjs"))) {
+    throw new Error("Could not find both ONNX Runtime WebAssembly and JavaScript runtime files in installed dependencies.");
   }
 
   for (const source of assets) {
