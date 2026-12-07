@@ -38,6 +38,7 @@
         <button class="nav-item" data-view="grammar" type="button"><span class="nav-icon">✓</span><span>Grammar corrector</span><span class="soon-label">READY</span></button>
         <div class="sidebar-divider"></div>
         <button class="nav-item" data-view="backup" type="button"><span class="nav-icon">⇧</span><span>Backup &amp; restore</span></button>
+        <div id="advancedNav"></div>
         <div class="sidebar-bottom">
           <div class="sidebar-divider"></div>
           <div class="product-note"><img src="./encovoice-mark.svg" alt="" /><div><strong>EncoVoice</strong><small>Education &amp; Business</small></div></div>
@@ -72,14 +73,14 @@
         </section>
 
         <section class="app-view hidden" id="view-voice">
-          <div class="page-heading"><div><p class="eyebrow">VOICE WORKSPACE</p><h1>Voice Studio</h1><p class="page-description">Turn your spoken ideas into clear, editable text.</p></div><div class="availability"><span class="availability-dot"></span> Workspace ready</div></div>
+          <div class="page-heading"><div><p class="eyebrow">VOICE WORKSPACE</p><h1>Voice Studio</h1><p class="page-description">Turn your spoken ideas into clear, editable text.</p></div><div class="availability"><span class="availability-dot"></span> Offline speech model included</div></div>
           <section class="editor-card" aria-labelledby="documentTitle">
             <div class="document-toolbar"><div class="document-heading"><div class="document-icon">▤</div><div><p class="section-label">DOCUMENT EDITOR</p><input id="documentTitle" class="document-title-input" aria-label="Document title" value="Untitled document" /></div></div><label class="language-control"><span>Speech language</span><select id="languageSelect"><option value="auto">Mixed English + Filipino (auto detect)</option><option value="en-PH">English (Philippines)</option><option value="fil-PH">Filipino</option></select></label></div>
             <div class="record-panel"><div class="record-orb"><span class="record-orb-mic">●</span></div><button id="recordButton" class="record-button" type="button"><span class="record-button-dot" aria-hidden="true"></span><span id="recordButtonText">Start voice typing</span></button><button id="checkMicButton" class="secondary-button mic-check-button" type="button">Check microphone</button><p id="statusText" class="status-text" role="status" aria-live="polite">Your microphone is ready when you are.</p></div>
             <div class="writing-area"><div class="writing-area-label"><span>YOUR TRANSCRIPT</span><span class="edit-hint">You can type or edit your text below</span></div><label class="sr-only" for="transcript">Editable transcript</label><textarea id="transcript" spellcheck="true" placeholder="Start speaking, or type your document here..."></textarea></div>
             <div class="editor-footer"><span id="wordCount">0 words</span><span id="saveStatus" class="save-status">Saved locally</span><div class="editor-actions"><button id="copyButton" class="secondary-button" type="button">Copy text</button><button id="clearButton" class="secondary-button" type="button">Clear document</button><button id="saveDocumentButton" class="primary-small-button" type="button">Save document</button></div></div>
           </section>
-          <div class="bottom-notes"><div class="note-item"><span class="note-icon">⌂</span><span>Documents are stored on this computer</span></div><div class="note-item"><span class="note-icon">◎</span><span>Whisper transcribes locally after its first model download</span></div></div>
+          <div class="bottom-notes"><div class="note-item"><span class="note-icon">⌂</span><span>Documents are stored on this computer</span></div><div class="note-item"><span class="note-icon">◎</span><span>Whisper Small is bundled for offline transcription</span></div></div>
         </section>
 
         <section class="app-view hidden" id="view-documents">
@@ -93,6 +94,7 @@
         </section>
 
         <div id="productivityViews"></div>
+        <div id="advancedViews"></div>
         <footer class="footer">EncoVoice <span>•</span> Professional tools for learning and work</footer>
       </main>
     </div>
