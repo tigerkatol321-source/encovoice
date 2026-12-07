@@ -217,6 +217,14 @@ function renderDocumentList() {
     list.append(item);
   }
 }
+function renderDashboardStats() {
+  const docs = Array.isArray(documents) ? documents : [];
+  const words = docs.reduce((sum, doc) => sum + ((doc.content || "").trim() ? doc.content.trim().split(/\\s+/).length : 0), 0);
+  const folders = new Set(docs.map(doc => doc.folder || "General"));
+  if ($("#statDocuments")) $("#statDocuments").textContent = String(docs.length);
+  if ($("#statWords")) $("#statWords").textContent = words.toLocaleString();
+  if ($("#statFolders")) $("#statFolders").textContent = String(folders.size);
+}
 function renderRecentDocuments() {
   const list = $("#recentDocuments");
   const empty = $("#recentEmpty");
@@ -245,6 +253,7 @@ function renderRecentDocuments() {
     row.append(icon, info, open);
     list.append(row);
   }
+  renderDashboardStats();
 }
 window.addEventListener("encovoice-save-document", (event) => {
   const detail = event.detail || {};
