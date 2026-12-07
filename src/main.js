@@ -219,7 +219,7 @@ function renderDocumentList() {
 }
 function renderDashboardStats() {
   const docs = Array.isArray(documents) ? documents : [];
-  const words = docs.reduce((sum, doc) => sum + ((doc.content || "").trim() ? doc.content.trim().split(/\\s+/).length : 0), 0);
+  const words = docs.reduce((sum, doc) => sum + ((doc.content || "").trim() ? doc.content.trim().split(/\s+/).length : 0), 0);
   const folders = new Set(docs.map(doc => doc.folder || "General"));
   if ($("#statDocuments")) $("#statDocuments").textContent = String(docs.length);
   if ($("#statWords")) $("#statWords").textContent = words.toLocaleString();
