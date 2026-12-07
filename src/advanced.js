@@ -164,7 +164,7 @@ $("speakButton")?.addEventListener("click", () => {
   utterance.lang = "en-PH";
   speechSynthesis.speak(utterance);
 });
-$("stopSpeakButton")?.addEventListener("click", () => speechSynthesis?.cancel());
+$("stopSpeakButton")?.addEventListener("click", () => window.speechSynthesis?.cancel());
 
 function splitSentences(text) { return (text.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).map(s => s.trim()).filter(s => s.length > 20); }
 let studyResult = "";
@@ -244,7 +244,7 @@ $("exportDocxButton")?.addEventListener("click", async () => {
   if (!text.trim()) { alert("There is no Voice Studio text to export."); return; }
   const title = $("documentTitle")?.value || "EncoVoice document";
   const paragraphs = text.split(/\\r?\\n/).map(line => new Paragraph({ children: [new TextRun(line || " ")] }));
-  const file = new Document({ sections: [{ properties: {}, children: [new Paragraph({ text: title, heading: "Title" }), ...paragraphs] }] });
+  const file = new Document({ sections: [{ properties: {}, children: [new Paragraph({ children: [new TextRun({ text: title, bold: true, size: 32 })] }), ...paragraphs] }] });
   try {
     const blob = await Packer.toBlob(file);
     const url = URL.createObjectURL(blob);
