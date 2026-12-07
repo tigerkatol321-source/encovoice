@@ -20,3 +20,5 @@
 .mic-check-button{margin-top:8px;min-height:32px;padding:6px 12px;font-size:10px}
 .mic-check-button:disabled,#recordButton:disabled{opacity:.65;cursor:wait}
 .status-text{max-width:620px;margin:10px auto 0;padding:0 14px;line-height:1.55;overflow-wrap:anywhere}
+
+.dashboard-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}.stat-card{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 5px 18px rgba(26,52,91,.025)}.stat-card span,.stat-card strong{display:block}.stat-card span{color:var(--muted);font-size:10px;font-weight:600}.stat-card strong{margin-top:6px;font:800 22px "Manrope",sans-serif;color:var(--blue)}@media(max-width:720px){.dashboard-stats{gap:7px}.stat-card{padding:12px}.stat-card strong{font-size:18px}}
