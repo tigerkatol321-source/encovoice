@@ -227,7 +227,18 @@ $("addVocabButton")?.addEventListener("click", () => {
 });
 renderVocab();
 
-let activePdfUrl = null;\n$("pdfReaderInput")?.addEventListener("change", () => {\n  const file = $("pdfReaderInput").files?.[0];\n  if (!file) return;\n  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) { alert("Choose a PDF file."); return; }\n  if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);\n  activePdfUrl = URL.createObjectURL(file);\n  $("pdfReaderFrame").src = activePdfUrl;\n  $("pdfReaderFrame").hidden = false;\n});\n\nfunction download(filename, content, mime) {
+let activePdfUrl = null;
+$("pdfReaderInput")?.addEventListener("change", () => {
+  const file = $("pdfReaderInput").files?.[0];
+  if (!file) return;
+  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) { alert("Choose a PDF file."); return; }
+  if (activePdfUrl) URL.revokeObjectURL(activePdfUrl);
+  activePdfUrl = URL.createObjectURL(file);
+  $("pdfReaderFrame").src = activePdfUrl;
+  $("pdfReaderFrame").hidden = false;
+});
+
+function download(filename, content, mime) {
   const blob = new Blob([content], { type: mime }); const url = URL.createObjectURL(blob);
   const link = document.createElement("a"); link.href = url; link.download = filename; document.body.append(link); link.click(); link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1200);
