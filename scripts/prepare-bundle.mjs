@@ -38,7 +38,7 @@ function copyRuntimeAssets() {
   // Resolve runtime assets from the actual installed dependency tree.
   // npm may hoist or nest onnxruntime-web differently across lockfile versions.
   const assets = findFiles(nodeModules, name =>
-    /^(?:ort|onnxruntime)[^/]*\\.(?:wasm|mjs)$/i.test(name)
+    /^(?:ort|onnxruntime)[^/]*\.(?:wasm|mjs)$/i.test(name)
   );
 
   const wasmAssets = assets.filter(file => file.endsWith(".wasm"));
