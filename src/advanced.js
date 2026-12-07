@@ -49,7 +49,7 @@ if (root && nav) {
           <p class="productivity-privacy">Vocabulary stays on this computer. It is a review list and does not automatically change Whisper's model.</p>
         </section>
         <section class="panel-card toolkit-card">
-          <h2>Export and print</h2><p class="muted-small">Export the text currently in Voice Studio or print it to PDF using Windows.</p>
+          <h2>PDF reader</h2><p class="muted-small">Open a PDF from your computer for reading inside EncoVoice.</p><input id="pdfReaderInput" type="file" accept="application/pdf,.pdf"/><iframe id="pdfReaderFrame" title="PDF document preview" hidden style="width:100%;height:420px;border:1px solid var(--line);border-radius:8px;background:white"></iframe><p class="productivity-privacy">The selected PDF is opened locally in the app and is not uploaded.</p></section><section class="panel-card toolkit-card"><h2>Export and print</h2><p class="muted-small">Export the text currently in Voice Studio or print it to PDF using Windows.</p>
           <div class="toolkit-actions"><button class="primary-button" id="exportTxtButton" type="button">Export TXT</button><button class="secondary-button" id="exportDocxButton" type="button">Export DOCX</button><button class="secondary-button" id="exportPdfButton" type="button">Print / Save PDF</button></div>
           <p class="productivity-privacy">DOCX and TXT are downloaded directly. For PDF, choose “Microsoft Print to PDF” or “Save as PDF” in the print dialog.</p>
         </section>
