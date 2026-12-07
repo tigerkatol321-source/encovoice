@@ -16,7 +16,7 @@ The installer is larger because it contains the speech model. Allow the installa
 - Editable transcript area and word count
 - Local document creation, editing, search, and deletion
 - Automatic local saving
-- JSON backup export and restore
+- Local document folders (General, Study, Work, Personal), automatic saving, and up to 20 previous versions per document\n- JSON backup export and restore\n- Export the active transcript to DOCX, TXT, or PDF using the Windows print dialog\n- Audio-file transcription with the bundled local Whisper model\n- Text-to-speech using voices installed on Windows\n- Study-kit generator for flashcards and practice quizzes\n- Reusable school and business document templates\n- Personal vocabulary list stored locally\n- Keyboard shortcuts for new document, save, and Smart Toolkit
 - Translation using the MyMemory online service
 - Writing Assistant, Smart Summary, Lecture Notes, Meeting Notes, and Document Formatting
 - Grammar Corrector using the LanguageTool online service for US and UK English
