@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
     "build": "vite build --base=./",
-    "dist:win": "npm run build && electron-builder --win nsis --publish never",
+    "bundle:model": "npm run test:whisper && node scripts/prepare-bundle.mjs",
+    "dist:win": "npm run bundle:model && npm run build && electron-builder --win nsis --publish never",
     "test:whisper": "node scripts/whisper-smoke-test.mjs"
   },
   "build": {
@@ -21,10 +22,20 @@
       "electron/**/*",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "public/models",
+        "to": "models",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "public/onnx",
+        "to": "onnx",
+        "filter": ["**/*"]
+      }
+    ],
     "win": {
-      "target": [
-        "nsis"
-      ]
+      "target": ["nsis"]
     },
     "nsis": {
       "oneClick": false,
