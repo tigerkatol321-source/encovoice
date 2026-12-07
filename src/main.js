@@ -16,6 +16,7 @@ const documentTitleInput = $("#documentTitle");
 const STORAGE_KEY = "encovoice-documents-v1";
 const THEME_KEY = "encovoice-theme-v1";
 const SETTINGS_KEY = "encovoice-settings-v1";
+const HISTORY_KEY = "encovoice-document-history-v1";
 
 let documents = [];
 let activeDocumentId = null;
@@ -59,8 +60,18 @@ function updateActiveDocument() {
   if (!activeDocumentId) return;
   const doc = documents.find((item) => item.id === activeDocumentId);
   if (!doc) return;
-  doc.title = documentTitleInput.value.trim() || "Untitled document";
-  doc.content = transcriptBox.value;
+  const nextTitle = documentTitleInput.value.trim() || "Untitled document";
+  const nextContent = transcriptBox.value;
+  if (doc.title !== nextTitle || doc.content !== nextContent) {
+    const history = safeRead(HISTORY_KEY, {});
+    const entries = Array.isArray(history[doc.id]) ? history[doc.id] : [];
+    if (doc.content || doc.title !== "Untitled document") entries.unshift({ title: doc.title, content: doc.content, savedAt: new Date().toISOString() });
+    history[doc.id] = entries.slice(0, 20);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* History is optional if storage is full. */ }
+  }
+  doc.title = nextTitle;
+  doc.content = nextContent;
+  doc.folder = $("#documentFolder")?.value || doc.folder || "General";
   doc.updatedAt = new Date().toISOString();
 }
 function scheduleSave() {
@@ -84,7 +95,7 @@ function createDocument() {
   updateActiveDocument();
   persistDocuments();
 
-  const doc = { id: makeId(), title: "Untitled document", content: "", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  const doc = { id: makeId(), title: "Untitled document", content: "", folder: "General", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   documents.unshift(doc);
   persistDocuments();
   // Keep the previous active ID until openDocument has flushed it.
@@ -108,6 +119,7 @@ function openDocument(id) {
 
   activeDocumentId = id;
   documentTitleInput.value = doc.title || "Untitled document";
+  if ($("#documentFolder")) $("#documentFolder").value = doc.folder || "General";
   transcriptBox.value = doc.content || "";
   finalTranscript = transcriptBox.value;
   updateWordCount();
@@ -115,6 +127,32 @@ function openDocument(id) {
   renderDocumentList();
   renderRecentDocuments();
 }
+
+function showDocumentHistory(doc) {
+  const history = safeRead(HISTORY_KEY, {});
+  const entries = Array.isArray(history[doc.id]) ? history[doc.id] : [];
+  const dialog = document.createElement("dialog");
+  dialog.className = "history-dialog";
+  const heading = document.createElement("h2"); heading.textContent = "Version history — " + (doc.title || "Untitled document");
+  const close = document.createElement("button"); close.className = "secondary-button"; close.textContent = "Close"; close.addEventListener("click", () => dialog.close());
+  dialog.append(heading);
+  if (!entries.length) { const empty = document.createElement("p"); empty.textContent = "No previous versions have been saved yet. Changes are captured as you edit."; dialog.append(empty); }
+  for (const entry of entries) {
+    const row = document.createElement("div"); row.className = "history-entry";
+    const label = document.createElement("p"); label.textContent = (entry.title || "Untitled") + " · " + new Date(entry.savedAt).toLocaleString();
+    const preview = document.createElement("p"); preview.textContent = (entry.content || "").slice(0, 180) || "(Empty document)";
+    const restore = document.createElement("button"); restore.className = "secondary-button"; restore.textContent = "Restore this version";
+    restore.addEventListener("click", () => {
+      if (!window.confirm("Restore this earlier version? Your current content will be saved as another history entry.")) return;
+      if (activeDocumentId === doc.id) { documentTitleInput.value = entry.title || "Untitled document"; transcriptBox.value = entry.content || ""; updateWordCount(); scheduleSave(); }
+      else { doc.title = entry.title || "Untitled document"; doc.content = entry.content || ""; doc.updatedAt = new Date().toISOString(); persistDocuments(); renderDocumentList(); renderRecentDocuments(); }
+      dialog.close();
+    });
+    row.append(label, preview, restore); dialog.append(row);
+  }
+  dialog.append(close); document.body.append(dialog); dialog.addEventListener("close", () => dialog.remove(), { once: true }); dialog.showModal();
+}
+
 function renderDocumentList() {
   const list = $("#documentList");
   const empty = $("#emptyDocuments");
@@ -134,7 +172,7 @@ function renderDocumentList() {
     const preview = document.createElement("span");
     preview.textContent = (doc.content || "No text yet").replace(/\s+/g, " ").slice(0, 105);
     const date = document.createElement("small");
-    date.textContent = "Updated " + new Date(doc.updatedAt || Date.now()).toLocaleString();
+    date.textContent = (doc.folder || "General") + " · Updated " + new Date(doc.updatedAt || Date.now()).toLocaleString();
     info.append(title, preview, date);
     const actions = document.createElement("div");
     actions.className = "document-list-actions";
@@ -169,7 +207,12 @@ function renderDocumentList() {
       renderDocumentList();
       renderRecentDocuments();
     });
-    actions.append(open, remove);
+    const historyButton = document.createElement("button");
+    historyButton.className = "secondary-button";
+    historyButton.type = "button";
+    historyButton.textContent = "History";
+    historyButton.addEventListener("click", () => showDocumentHistory(doc));
+    actions.append(open, historyButton, remove);
     item.append(info, actions);
     list.append(item);
   }
@@ -581,6 +624,7 @@ window.addEventListener("beforeunload", () => {
 });
 transcriptBox.addEventListener("input", () => { finalTranscript = transcriptBox.value; updateWordCount(); scheduleSave(); });
 documentTitleInput.addEventListener("input", scheduleSave);
+$("#documentFolder")?.addEventListener("change", scheduleSave);
 languageSelect.addEventListener("change", () => {
   if (isListening) { stopListening(); statusText.textContent = "Recording stopped because the speech language changed."; }
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ language: languageSelect.value })); } catch { /* Optional preference. */ }
@@ -682,7 +726,7 @@ const settings = safeRead(SETTINGS_KEY, {});
 if (settings.language) languageSelect.value = settings.language;
 if (documents.length) openDocument(documents[0].id);
 else {
-  const first = { id: makeId(), title: "Untitled document", content: "", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+  const first = { id: makeId(), title: "Untitled document", content: "", folder: "General", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
   documents.push(first);
   activeDocumentId = first.id;
   persistDocuments();
