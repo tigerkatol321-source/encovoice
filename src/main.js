@@ -364,7 +364,7 @@ function getWhisperWorker() {
     const message = event.data || {};
     if (message.type === "progress") {
       const percent = Number.isFinite(message.progress) ? " " + Math.round(message.progress) + "%" : "";
-      statusText.textContent = "Downloading Whisper model" + percent + " — this is usually needed only once.";
+      statusText.textContent = "Loading the included Whisper model" + percent + "…";
       return;
     }
     if (message.type === "status") {
