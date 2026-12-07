@@ -55,8 +55,12 @@ self.addEventListener("message", async (event) => {
       task: "transcribe",
       chunk_length_s: 30,
       stride_length_s: 5,
-      num_beams: 5,
+      num_beams: 8,
+      temperature: [0, 0.2, 0.4],
+      repetition_penalty: 1.05,
+      no_repeat_ngram_size: 3,
       condition_on_prev_tokens: true,
+      return_timestamps: false,
       compression_ratio_threshold: 2.4,
       logprob_threshold: -1.0,
       no_speech_threshold: 0.6
